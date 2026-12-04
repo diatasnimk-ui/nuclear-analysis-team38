@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f4">
+<title>Reactor Atlas - Nuclear Insight</title>
+<style>
+:root{--bg:#f3f5f4;--panel:#fffffff5;--ink:#242a27;--mute:#59665f;--line:#d7dfd9;--acc:#107c41;box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,"Segoe UI",Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px 6px;flex-wrap:wrap}
+header b{font-size:18px;letter-spacing:.2px}header span{color:var(--mute);font-size:13px}
+.logo{width:30px;height:30px;border-radius:5px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:18px}
+.seg{display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+#modes{margin-left:auto}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:#fff;color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+#sceneViews[hidden]{display:none}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 8px;scrollbar-width:none}
+#chips button{flex:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:5px;padding:6px 14px;cursor:pointer}
+#chips button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stage{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+canvas[hidden],#flat[hidden]{display:none}
+#flat{position:absolute;inset:0;display:grid;place-items:center;background:#fff}
+#dia{width:min(100%,1000px);height:100%;padding:16px;box-sizing:border-box}
+.r2d{width:100%;height:100%;max-height:100%;object-fit:contain;display:block}
+.r2d-tip{position:absolute;z-index:3;max-width:260px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.4;box-shadow:0 8px 24px rgba(20,30,45,.15);pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+#sheet{position:absolute;left:8px;right:8px;bottom:8px;max-height:44%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 14px 12px;box-shadow:0 -2px 12px #2036261c;transition:max-height .25s}
+#sheet.min{max-height:62px;overflow:hidden}
+#grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 8px;cursor:pointer;padding:6px 0;background-clip:content-box}
+#sheet h2{margin:0;font-size:16px}#sheet h3{margin:12px 0 4px;font-size:14px}#sheet p{margin:4px 0 8px;font-size:14px;max-width:75ch}
+.ex{font-size:13px;color:#217346;font-weight:600}
+.spec{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--mute);margin-bottom:8px}.spec b{color:var(--ink)}
+#iso{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:3px 14px;font-size:13px}
+#iso div{display:flex;gap:8px;align-items:baseline}#iso i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}#iso span{color:var(--mute)}
+.lead{font-size:13px;color:var(--mute);margin:0 0 6px}
+.slider{display:flex;align-items:center;gap:10px;font-size:13px;margin:6px 0 8px;flex-wrap:wrap}
+.slider input{flex:1 1 220px;accent-color:var(--acc)}.slider b{min-width:120px}
+.bandbar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 8px;border:1px solid var(--line)}
+.band{margin:6px 0 2px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:2px 9px;font-size:12.5px;background:#fff;transition:opacity .2s}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}.chip em{font-style:normal;color:var(--mute)}
+.chip.asm{border-style:dashed;border-color:#76a984}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+nav{display:flex;border-top:1px solid var(--line);background:#fff}
+nav button{flex:1;font:inherit;color:var(--mute);background:none;border:0;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;cursor:pointer}
+nav button i{font-style:normal;font-weight:700;font-size:11px;min-width:34px;height:24px;padding:0 6px;border-radius:5px;display:grid;place-items:center}
+nav button[aria-pressed=true]{color:var(--ink)}nav button[aria-pressed=true] i{background:var(--acc);color:#fff}
+@media(max-width:680px){header{gap:6px;padding:8px}.logo{display:none}header b{font-size:15px}#sceneViews{margin-left:auto}.seg button{font-size:11px;padding:5px 8px}#chips{padding-left:8px}#chips button{font-size:11px;padding:5px 9px}#sheet{max-height:48%}}
+{% if embed %}header .back,nav,.logo{display:none}header{padding:7px 12px 4px}header b{font-size:14px}.seg button{padding:5px 10px;font-size:11px}#chips{gap:5px;padding-right:10px;padding-left:10px}#chips button{font-size:11px;padding:5px 9px}{% endif %}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">R</div>
+  <div class="back"><a href="/" style="color:inherit;text-decoration:none">&larr; Explorer</a></div>
+  <div><b>Reactor Atlas</b><br><span id="sub">Choose a country</span></div>
+  <div class="seg" id="modes" role="group" aria-label="Reactor visualisation">
+    <button id="v2d" aria-pressed="false">2D schematic</button><button id="v3d" aria-pressed="true">3D atlas</button>
+  </div>
+  <div class="seg" id="sceneViews" role="group" aria-label="3D view">
+    <button id="vCut" aria-pressed="true">Cutaway</button><button id="vSite" aria-pressed="false">Plant site</button>
+  </div>
+</header>
+<div id="chips" role="group" aria-label="Reactor designs"></div>
+<div id="stage">
+  <canvas id="c" aria-label="3D model of the selected reactor"></canvas>
+  <div id="flat" hidden><div id="dia"></div></div>
+  <div id="sheet"><div id="grab" role="button" aria-label="Expand or collapse details"></div><div id="info"></div></div>
+</div>
+<nav id="nav" aria-label="Choose a country"></nav>
+</div>
+{% if not embed %}<div id="splash" style="position:fixed;inset:0;background:#f3f5f4;display:grid;place-content:center;justify-items:center;gap:10px;z-index:9"><div class="logo" style="width:72px;height:72px;font-size:42px">R</div><b>Reactor Atlas</b><span>Reactor designs by country</span></div>{% endif %}
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/OrbitControls.js') }}"></script>
+<script src="{{ url_for('static', filename='reactor2d.js') }}"></script>
+<script src="{{ url_for('static', filename='atlas.js') }}"></script>
+</body>
+</html>

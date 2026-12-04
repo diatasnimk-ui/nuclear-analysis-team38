@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuclear Isotope Project - final analysis dashboard</title>
+<style>
+  :root{--bg:#f3f5f4;--card:#fff;--ink:#242a27;--muted:#59665f;--line:#d7dfd9;--accent:#107c41;--teal:#107c41}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:14px 22px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  header h1{font-size:17px;margin:0;flex:1 1 320px}
+  select,input,button{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+  button{cursor:pointer;background:var(--teal);color:#fff;border-color:var(--teal)} button.sec,a.sec{background:var(--card);color:var(--ink)}
+  a.btn{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+  iframe.frame{width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .DROPPED{background:#e8f3eb;border-color:#8ab99a}.TESTED{background:#e8f3eb;border-color:#107c41}
+  nav{display:flex;flex-wrap:wrap;gap:4px;padding:10px 22px 0}
+  nav button{background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 12px}
+  nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+  main{padding:16px 22px 40px;max-width:1280px;margin:auto}
+  section{display:none} section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+  h2{font-size:16px;margin:0 0 6px} h3{font-size:14px;margin:0 0 6px} p.note{color:var(--muted);margin:4px 0 10px}
+  img.plot{width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+  table{border-collapse:collapse;width:100%;font-size:12.5px} th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)} td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .scroll{max-height:420px;overflow:auto}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;border:1px solid var(--line)}
+  .KEPT{background:#e8f3eb;border-color:#107c41}.EXCLUDED,.DROPPED{background:#e8f3eb;border-color:#8ab99a}.CONTEXT{background:#f0f3f0}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:end} .row label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px} .kpi b{display:block;font-size:20px}
+  .kpi span{color:var(--muted);font-size:12px}
+  pre{background:var(--bg);padding:10px;border-radius:6px;overflow:auto;font-size:12px;max-height:340px}
+  .warn{border-left:4px solid var(--accent);padding:6px 10px;background:#e8f3eb;margin:8px 0;border-radius:0 6px 6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Nuclear Isotope Project - isotope lifetime, safety and power: China, France, Korea, Russia, USA</h1>
+  <label>Country <select id="country"></select></label>
+  <span id="iaeaBadge" class="pill"></span>
+  <a class="sec btn" href="/">&larr; Country explorer</a>
+  <a class="sec btn" href="/report/download" title="Save the final analysis as one self-contained HTML file">Download report</a>
+  <button class="sec" id="rebuild" title="Re-read the 14 Excel files and rebuild the SQLite database">Rebuild database</button>
+</header>
+<nav id="tabs"></nav>
+<main>
+
+<section id="final">
+  <p class="note">The final analysis, written for a non-technical reader. <a href="/report" target="_blank">Open in its own tab</a> or use <b>Download report</b> (top right) for a single file that needs no server.</p>
+  <iframe class="frame" id="reportFrame" title="Final analysis"></iframe>
+</section>
+
+<section id="isomap">
+  <div class="card"><h2>Phase 3 - isotope map for every reactor unit</h2>
+    <p class="note">This legacy diagnostics section displays the generated rule-based isotope map. The country explorer and embedded 3D atlas use the team's reviewed per-reactor exports; reactor-specific values and flagged trend-based estimates are distinguished there.</p>
+    <div class="kpis" id="isoKpis"></div></div>
+  <div class="card"><h3>Why lifetime matters</h3><img class="plot" data-plot="lifetime_strip"></div>
+  <div class="grid">
+    <div class="card"><h3>Technology mix</h3><img class="plot" data-plot="techmix"></div>
+    <div class="card"><h3>Isotopes per unit by half-life band</h3><img class="plot" data-plot="isomap_bands"></div>
+  </div>
+  <div class="card"><h3>Which isotopes differ between technologies?</h3><img class="plot" data-plot="isomap_matrix" style="max-width:860px"></div>
+  <div class="card"><h3>Per-country summary (SQLite: <code>isomap_country</code>)</h3><div class="scroll"><table id="isoCountryTable"></table></div></div>
+  <div class="card"><h3>Selected country - units</h3><div class="scroll"><table id="isoUnitTable"></table></div></div>
+</section>
+
+<section id="links">
+  <div class="card"><h2>Phase 4 - linking factors: measurability test and link tests</h2>
+    <p class="note">Four candidate factors (fleet age, load factor, burn-up, technology) are tested for coverage, variation, provenance and circularity; only surviving links are tested statistically. Rules and thresholds are in <code>linking.py</code>.</p>
+    <img class="plot" data-plot="link_matrix" style="max-width:900px"></div>
+  <div class="card"><h3>Verdict per factor</h3><div class="scroll"><table id="verdTable"></table></div></div>
+  <div class="card"><h3>Links that were tested (n = 5 countries)</h3><img class="plot" data-plot="link_scatter">
+    <div class="warn">With five countries only a perfect rank agreement reaches p &lt; 0.05. "No clear link" means <i>cannot tell</i>.</div>
+    <div class="scroll"><table id="testTable"></table></div></div>
+  <div class="card"><h3>Reactor-level tests (hundreds of units)</h3><img class="plot" data-plot="link_unit"><div class="scroll"><table id="unitTestTable"></table></div></div>
+  <div class="card"><h3>Measurability test results</h3><div class="scroll"><table id="measTable"></table></div></div>
+  <div class="card"><h3>Documented exclusions</h3><div class="scroll"><table id="exclTable"></table></div></div>
+  <div class="card"><h3>Data gaps</h3><img class="plot" data-plot="gaps" style="max-width:900px"></div>
+</section>
+
+<section id="atlas">
+  <p class="note">Explore 2D schematics and the interactive 3D atlas for the selected country. Switch between <b>Cutaway</b> and <b>Plant site</b> in 3D; drag to rotate. <a href="/atlas?mode=3d" target="_blank" rel="noopener">Open full screen</a>.</p>
+  <iframe class="frame" id="atlasFrame" title="2D schematics and 3D Reactor Atlas"></iframe>
+</section>
+
+<section id="overview">
+  <div class="card"><h2 id="ovTitle">Overview</h2><div class="kpis" id="kpis"></div></div>
+  <div class="grid">
+    <div class="card"><h3>Fleet profile</h3><img class="plot" data-plot="profile"></div>
+    <div class="card"><h3>World context</h3><img class="plot" data-plot="world"></div>
+  </div>
+  <div class="card"><h3>Harmonized country table (SQLite: <code>country_core</code>)</h3>
+    <p class="note">Every column here exists, non-null, for all five countries. That is the harmonization guarantee.</p>
+    <div class="scroll"><table id="coreTable"></table></div></div>
+</section>
+
+<section id="harm">
+  <div class="card"><h2>Step 1 - which of the 14 files survive?</h2>
+    <p class="note">The pipeline parses every export, finds the fields that all five countries share, and drops everything else.</p>
+    <img class="plot" data-plot="coverage" style="max-width:760px"></div>
+  <div class="card"><h3>Keep / drop decisions</h3><div class="scroll"><table id="decTable"></table></div></div>
+  <div class="card"><h3>All 14 files</h3><div class="scroll"><table id="fileTable"></table></div></div>
+  <div class="card"><h3>Reactor-design characteristics: coverage per country</h3>
+    <p class="note">Share of reporting reactor units that publish the characteristic. Kept only if &ge; 50% in every country.</p>
+    <div class="scroll"><table id="covTable"></table></div></div>
+</section>
+
+<section id="fleet">
+  <div class="grid">
+    <div class="card"><h3>Peer comparison</h3>
+      <label>Metric <select id="metric"></select></label><br><br><img class="plot" data-plot="peers"></div>
+    <div class="card"><h3>Why "TWh per GW" needs care</h3>
+      <div class="warn">Lifetime TWh per GW is cumulative, so it rises with fleet age. The right panel divides age out.</div>
+      <img class="plot" data-plot="confound"></div>
+  </div>
+  <div class="card"><h3>World fleet age profile</h3><img class="plot" data-plot="age" style="max-width:760px"></div>
+</section>
+
+<section id="design">
+  <div class="grid">
+    <div class="card"><h3>Design burnup by reactor unit</h3><img class="plot" data-plot="burnup"></div>
+    <div class="card"><h3>Coolant pressure vs outlet temperature</h3><img class="plot" data-plot="design"></div>
+  </div>
+  <div class="card"><h3>Design summary for the selected country</h3>
+    <p class="note">Numeric characteristics: mean / median / range. Categorical: most common value and its share.</p>
+    <div class="scroll"><table id="designTable"></table></div></div>
+</section>
+
+<section id="iso">
+  <div class="card"><h2>Isotope models - fission-product breakdown from each country's reactors</h2>
+    <p class="note">Half-lives and fission yields come from the IAEA Live Chart API (badge top right shows whether the live service, a cache, or the built-in fallback table was used).</p>
+    <div class="row">
+      <label>View <select id="view"><option value="fleet_accumulated">Fleet accumulated (long-lived)</option><option value="fleet_in_core">In operating cores (short-lived)</option></select></label>
+      <label>Quantity <select id="quantity"><option value="activity_bq">Activity (Bq)</option><option value="mass_kg">Mass (kg)</option></select></label>
+      <label>Thermal efficiency <input id="eff" type="number" step="0.01" min="0.1" max="0.6" value="0.33" style="width:80px"></label>
+      <label>Burnup override (MWd/t, 0 = country median) <input id="bu" type="number" step="1000" min="0" value="0" style="width:120px"></label>
+      <label>Energy / fission (MeV) <input id="ef" type="number" step="1" min="150" max="250" value="200" style="width:80px"></label>
+      <button id="runModel">Run model</button>
+    </div></div>
+  <div class="card"><div class="kpis" id="modelKpis"></div></div>
+  <div class="grid">
+    <div class="card"><h3>Inventory by isotope, all five countries</h3><img class="plot" data-plot="inventory"><p class="note">Accumulated view: isotopes marked * decay faster than they are made, so the bar is an equilibrium level, not a stockpile.</p></div>
+    <div class="card"><h3>Cooling of one tonne of discharged fuel</h3><img class="plot" data-plot="cooling"></div>
+  </div>
+  <div class="card"><h3>Selected country - isotope table</h3><div class="scroll"><table id="isoTable"></table></div></div>
+  <div class="card"><h3>Model limits</h3>
+    <ul>
+      <li>Single-nuclide decay: no Bateman chains (e.g. Mo-99 &rarr; Tc-99m, I-135 &rarr; Xe-135 use cumulative yields).</li>
+      <li>One yield set (U-235, thermal) for every reactor; Pu-239 and fast fission shift some yields.</li>
+      <li>Fleet totals cover currently operating units only (the source filter drops shut-down ones).</li>
+      <li>Burnup is the country's median over design records of all statuses; the source has no status per unit.</li>
+      <li>Treat results as order-of-magnitude screening numbers, not inventories for licensing.</li>
+    </ul></div>
+</section>
+
+<section id="lookup">
+  <div class="card"><h2>IAEA Live Chart lookup</h2>
+    <div class="row"><label>Nuclide (e.g. 137cs, 99mo, 235u) <input id="nuc" value="137cs"></label>
+      <label>Dataset <select id="nfield"><option>ground_states</option><option>levels</option><option>gammas</option><option>decay_rads</option><option>cumulative_fy</option></select></label>
+      <button id="doLookup">Query</button></div>
+    <p class="note" id="lookSrc"></p><div class="scroll"><table id="lookTable"></table></div>
+    <p class="note">Tracked isotope table used by the model:</p><div class="scroll"><table id="isoRef"></table></div></div>
+</section>
+
+<section id="data">
+  <div class="card"><h2>SQLite tables</h2>
+    <div class="row"><label>Table <select id="tbl"></select></label></div><br>
+    <div class="scroll" style="max-height:520px"><table id="tblView"></table></div></div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const TABS = [["final","Final analysis"],["atlas","2D / 3D reactors"],["overview","Overview"],["harm","1 - Harmonization"],["fleet","Country comparison"],["design","Reactor design"],["isomap","3 - Isotope map"],["links","4 - Linking factors"],["iso","Isotope models"],["lookup","IAEA lookup"],["data","Database"]];
+let S = null, M = null;
+
+const fmt = v => v === null || v === undefined ? "" : typeof v === "number"
+  ? (Math.abs(v) >= 1e6 || (Math.abs(v) < 0.01 && v !== 0) ? v.toExponential(2) : Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined,{maximumFractionDigits:2}))
+  : String(v);
+function table(el, rows, cols, opts={}) {
+  el = typeof el === "string" ? $(el) : el;
+  if (!rows || !rows.length) { el.innerHTML = "<tr><td>no data</td></tr>"; return; }
+  cols = cols || Object.keys(rows[0]);
+  el.innerHTML = "<thead><tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + cols.map(c => {
+      const v = r[c]; let cell = fmt(v);
+      if (opts.pill && c === opts.pill) cell = `<span class="pill ${String(v).split(" ")[0]}">${v ?? ""}</span>`;
+      return `<td class="${typeof v === "number" ? "n" : ""}">${cell}</td>`; }).join("") + "</tr>").join("") + "</tbody>";
+}
+const country = () => $("#country").value;
+function qs(extra={}) {
+  const p = new URLSearchParams({country: country(), ...extra}); return p.toString();
+}
+function modelParams() {
+  return {efficiency: $("#eff").value, burnup: $("#bu").value, e_fission: $("#ef").value};
+}
+function refreshPlots(scope) {
+  $$(scope + " img[data-plot]").forEach(img => {
+    const n = img.dataset.plot, extra = {};
+    if (n === "peers") extra.metric = $("#metric").value;
+    if (n === "inventory") Object.assign(extra, {view: $("#view").value, metric: $("#quantity").value}, modelParams());
+    if (n === "cooling") Object.assign(extra, modelParams());
+    img.src = `/plot/${n}.png?` + qs(extra);
+  });
+}
+
+async function loadOverview() {
+  const c = S.core.find(r => r.country === country());
+  $("#ovTitle").textContent = c.country + " - key figures";
+  const k = [[c.reactors_operating,"operating reactors"],[c.capacity_gw.toFixed(1)+" GW","net capacity"],
+    [Math.round(c.lifetime_twh).toLocaleString()+" TWh","lifetime generation"],[c.avg_reactor_age_yrs.toFixed(1)+" yrs","mean reactor age"],
+    [(c.implied_load_factor*100).toFixed(0)+"%","implied lifetime load factor"],[c.design_median_burnup_mwd_t ? (c.design_median_burnup_mwd_t/1000).toFixed(1)+" GWd/t":"-","median design burnup"]];
+  $("#kpis").innerHTML = k.map(([a,b]) => `<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("");
+  const keep = ["short_name","reactors_operating","capacity_gw","lifetime_twh","avg_reactor_age_yrs","lifetime_twh_per_gw","implied_load_factor","design_median_burnup_mwd_t","design_dominant_coolant","first_construction_year","first_grid_year","hist_net_mw","design_units_reporting"];
+  table("#coreTable", S.core, keep);
+}
+async function loadAudit() {
+  const a = await (await fetch("/api/audit")).json();
+  table("#decTable", a.decisions, ["file_id","file_name","decision","reason"], {pill:"decision"});
+  table("#fileTable", a.files, ["file_id","file_name","layout","key_dimension","rows","columns_populated","columns_empty","focus_present","decision","note"], {pill:"decision"});
+  table("#covTable", a.design_coverage.map(r => Object.fromEntries(Object.entries(r).map(([k,v]) => [k, typeof v==="number" && k!=="kept" ? Math.round(v*100)+"%" : (k==="kept" ? (v?"kept":"dropped") : v)]))));
+}
+async function loadDesign() {
+  const d = await (await fetch("/api/design")).json();
+  const rows = d.summary.filter(r => r.country === country()).map(r => ({characteristic:r.characteristic, n:r.n,
+    value: r.kind==="numeric" ? `mean ${fmt(r.mean)} | median ${fmt(r.median)} | ${fmt(r.min)} - ${fmt(r.max)}` : `${r.mode} (${Math.round(r.mode_share*100)}%)`}));
+  table("#designTable", rows);
+}
+async function runModel() {
+  const p = new URLSearchParams(modelParams());
+  M = await (await fetch("/api/model?" + p)).json();
+  const s = M.summary.find(r => r.country === country());
+  $("#modelKpis").innerHTML = [[s.thermal_energy_ej.toFixed(0)+" EJ","lifetime thermal energy"],[s.fissions.toExponential(2),"fissions to date"],
+    [Math.round(s.thermal_power_now_gw)+" GW","thermal power now"],[Math.round(s.burnup_mwd_t).toLocaleString(),"burnup used (MWd/t)"],
+    [Math.round(s.thm_equivalent_t).toLocaleString()+" t","heavy metal irradiated (equiv.)"]].map(([a,b])=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("");
+  const view = $("#view").value;
+  const f = M.fleet.filter(r => r.country===country() && r.view===view), t = M.per_tonne.filter(r => r.country===country());
+  const iso = Object.fromEntries(M.isotopes.map(i => [i.nuclide, i]));
+  table("#isoTable", f.map(r => ({isotope:r.name, half_life_years:iso[r.nuclide].half_life_years, yield_pct:iso[r.nuclide].yield_u235*100,
+    fleet_activity_Bq:r.activity_bq, fleet_mass_kg:r.mass_kg,
+    Bq_per_tHM_at_discharge:t.find(x=>x.nuclide===r.nuclide).activity_bq_per_t, g_per_tHM:t.find(x=>x.nuclide===r.nuclide).mass_g_per_t,
+    data_source: iso[r.nuclide].half_life_source + " / " + iso[r.nuclide].yield_source, use: iso[r.nuclide].note})));
+  refreshPlots("#iso");
+  setBadge(M.iaea);
+}
+function setBadge(st) {
+  const b = $("#iaeaBadge"); b.textContent = "IAEA data: " + st.ground_states; b.title = st.last_error || "";
+  b.style.borderColor = st.ground_states === "iaea_live" ? "#1b7f79" : "#d95f02";
+}
+
+const CODE = {"United States of America":"US","Russian Federation":"RU","China":"CN","France":"FR","Korea, Republic of":"KR"};
+let ISO = null, LNK = null;
+async function loadIsomap() {
+  ISO = ISO || await (await fetch("/api/isomap")).json();
+  const tot = ISO.country.reduce((a, r) => ({m: a.m + r.units_mapped, n: a.n + r.units_no_design, v: a.v + r.human_verified_units}), {m: 0, n: 0, v: 0});
+  const src = ISO.sources.map(s => `${s.rows_.toLocaleString()} rows: ${s.hl_source}`).join("; ");
+  $("#isoKpis").innerHTML = [[tot.m,"units mapped"],[tot.n,"units with no design data"],[tot.v,"confirmed by 2 reviewers"],[ISO.country[0].distinct_isotopes + "+","distinct isotopes per country"]]
+    .map(([a,b]) => `<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("") + `<div class="kpi" style="grid-column:span 2"><span>Half-life source</span><b style="font-size:13px">${src}</b></div>`;
+  table("#isoCountryTable", ISO.country, ["short_name","units_total","units_mapped","units_no_design","mean_isotopes_per_unit","share_long_lived","median_log10_halflife_yrs","share_assumed_rows","units_burnup_assumed","human_verified_units"]);
+  table("#isoUnitTable", ISO.units.filter(u => u.country === country()), ["unit","family","status","burnup_mwd_t","n_isotopes","human_verified"]);
+  refreshPlots("#isomap");
+}
+async function loadLinking() {
+  LNK = LNK || await (await fetch("/api/linking")).json();
+  table("#verdTable", LNK.verdicts, ["label","verdict","why","pairs_tested","pairs_dropped"]);
+  table("#testTable", LNK.tests, ["factor","outcome","status","n","spearman_rho","p_exact","pearson_r","loo_rho_min","loo_rho_max","verdict"]);
+  table("#unitTestTable", LNK.unit, ["test","n","groups","H","p","eps2","detail","note"]);
+  table("#measTable", LNK.measurability, ["role","label","n_countries","cv","min_value","max_value","provenance","passes","reason"]);
+  table("#exclTable", LNK.exclusions, ["item","stage","reason"]);
+  refreshPlots("#links");
+}
+function frames(id) {
+  if (id === "final") { const f = $("#reportFrame"); if (!f.src) f.src = "/report?embed=1"; }
+  if (id === "atlas") { const f = $("#atlasFrame"), c = CODE[country()] || "US";
+    if (!f.src) f.src = "/atlas?embed=1&country=" + c + "&mode=3d"; else f.contentWindow.postMessage({country: c}, location.origin); }
+}
+async function lookup() {
+  const r = await (await fetch(`/api/iaea/${encodeURIComponent($("#nuc").value)}?field=${$("#nfield").value}`)).json();
+  $("#lookSrc").textContent = "Source: " + r.source;
+  table("#lookTable", r.rows);
+}
+async function loadTable() {
+  const rows = await (await fetch("/api/table/" + $("#tbl").value + "?limit=300")).json(); table("#tblView", rows);
+}
+function show(id) {
+  $$("section").forEach(s => s.classList.toggle("on", s.id === id));
+  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  refreshPlots("#" + id);
+  frames(id);
+  if (id === "isomap") loadIsomap();
+  if (id === "links") loadLinking();
+  if (id === "iso" && !M) runModel();
+  if (id === "lookup" && M) table("#isoRef", M.isotopes, ["name","half_life_years","yield_u235","decay_mode","half_life_source","yield_source","note"]);
+  if (id === "lookup" && !M) runModel().then(() => table("#isoRef", M.isotopes, ["name","half_life_years","yield_u235","decay_mode","half_life_source","yield_source","note"]));
+}
+async function init() {
+  S = await (await fetch("/api/summary")).json();
+  $("#country").innerHTML = S.focus.map(c => `<option>${c}</option>`).join("");
+  $("#country").value = "United States of America";
+  $("#tabs").innerHTML = TABS.map(([id,l]) => `<button data-id="${id}">${l}</button>`).join("");
+  $$("nav button").forEach(b => b.onclick = () => show(b.dataset.id));
+  const metrics = ["lifetime_twh_per_gw","implied_load_factor","avg_reactor_age_yrs","capacity_gw","reactors_operating","lifetime_twh","design_median_burnup_mwd_t","first_unit_lead_time_yrs"];
+  $("#metric").innerHTML = metrics.map(m => `<option>${m}</option>`).join("");
+  $("#tbl").innerHTML = S.tables.map(t => `<option>${t}</option>`).join("");
+  $("#country").onchange = () => { loadOverview(); loadDesign(); if (M) runModel(); const on=$("section.on").id; refreshPlots("#"+on); frames(on); if (on === "isomap") loadIsomap(); };
+  $("#metric").onchange = () => refreshPlots("#fleet");
+  $("#tbl").onchange = loadTable; $("#runModel").onclick = runModel; $("#doLookup").onclick = lookup;
+  $("#view").onchange = runModel; $("#quantity").onchange = () => refreshPlots("#iso");
+  $("#rebuild").onclick = async () => { $("#rebuild").textContent="Rebuilding..."; await fetch("/api/rebuild",{method:"POST"}); location.reload(); };
+  setBadge(S.iaea); await Promise.all([loadOverview(), loadAudit(), loadDesign(), loadTable()]); show("final");
+}
+init();
+</script>
+</body>
+</html>

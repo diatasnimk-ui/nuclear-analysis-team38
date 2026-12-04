@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuclear Insight - isotope half-life and reactor safety</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='explorer.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Nuclear Insight home"><span class="mark" aria-hidden="true"></span><b>Nuclear Insight</b></a>
+  <nav class="countries" id="countryNav" aria-label="Choose a country"></nav>
+  <nav class="menus" aria-label="Page sections">
+    <div class="dd"><button class="dd-btn" aria-expanded="false" aria-haspopup="true">Explore</button>
+      <div class="dd-menu" role="menu">
+        <a role="menuitem" href="#designs">Reactor designs</a>
+        <a role="menuitem" href="#safety">Half-life and hazard</a>
+        <a role="menuitem" href="#compare">Compare countries</a>
+        <a role="menuitem" href="#isotopes">Isotope data (IAEA)</a>
+        <a role="menuitem" href="#why">Why half-life affects safety</a>
+      </div></div>
+    <div class="dd"><button class="dd-btn" aria-expanded="false" aria-haspopup="true">Report</button>
+      <div class="dd-menu right" role="menu">
+        <a role="menuitem" href="/report">Full report</a>
+        <a role="menuitem" href="/report#safety-link">Half-life, output and safety</a>
+        <a role="menuitem" href="/report#limits">Limitations</a>
+        <a role="menuitem" href="/analysis">Technical analysis</a>
+      </div></div>
+    <form id="bar" class="search" autocomplete="off" role="search">
+      <input id="isoInput" list="isoList" placeholder="Find an isotope" aria-label="Find an isotope, for example Cs-137">
+      <datalist id="isoList"></datalist>
+    </form>
+  </nav>
+</header>
+
+<main id="app">
+  <section id="hero" class="hero" aria-live="polite"><div class="loading">Loading reactor data...</div></section>
+
+  <section id="designs" class="band">
+    <div class="band-head"><h2>Reactor designs</h2><p>Choose a 2D schematic or an interactive 3D atlas for the selected country. The isotopes beside each design are from the reviewed reactor lists.</p></div>
+    <div class="design-viewbar">
+      <div class="chips" id="designModes" role="group" aria-label="Reactor visualisation">
+        <button class="chip" data-mode="2d" aria-pressed="true">2D schematics</button>
+        <button class="chip" data-mode="3d" aria-pressed="false">3D atlas</button>
+      </div>
+      <a class="btn" href="/atlas?mode=3d" target="_blank" rel="noopener">Open full screen</a>
+    </div>
+    <div id="design2d"><div id="designBody"></div></div>
+    <iframe id="design3d" class="design-atlas" title="Interactive 3D Reactor Atlas" hidden></iframe>
+  </section>
+
+  <section id="safety" class="band alt">
+    <div class="band-head"><h2>Half-life and hazard</h2><p>Every chart here is interactive: hover for values, click an isotope for its page, drag on a scatter to zoom, click a legend entry to hide a line. Light shades are short-lived isotopes, dark shades are long-lived.</p></div>
+    <div class="filters" id="safetyFilters"></div>
+    <div class="grid2" id="safetyGrid"></div>
+  </section>
+
+  <section id="compare" class="band">
+    <div class="band-head"><h2>Compare the five countries</h2><p>Each country keeps its own colour on every chart. Click a bar or a dot to switch country.</p></div>
+    <div class="grid2" id="compareGrid"></div>
+  </section>
+
+  <section id="isotopes" class="band alt">
+    <div class="band-head"><h2>Isotope data</h2><p>Every known nuclide from the IAEA Live Chart of Nuclides, with the excited levels of the one you pick. Drag to zoom the chart, click a dot.</p></div>
+    <div id="isoBody"></div>
+  </section>
+
+  <section id="why" class="band">
+    <div class="band-head"><h2>Why half-life affects safety</h2><p>The link is indirect. Half-life does not make a reactor dangerous by itself; it decides how much power the fuel can still deliver and what happens when operators ask for more.</p></div>
+    <div id="whyBody"></div>
+  </section>
+  <footer class="foot"><span>Reactor and isotope records were reviewed by at least two team members. Half-lives and levels: IAEA Live Chart of Nuclides.</span><a href="/report#limits">Read the limitations</a></footer>
+</main>
+
+<aside id="drawer" class="drawer" aria-label="Isotope details" hidden>
+  <div class="drawer-head"><h3 id="drawerTitle"></h3><button class="x" id="drawerClose" aria-label="Close details">&times;</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/hammer.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs-plugin-zoom.min.js') }}"></script>
+<script src="{{ url_for('static', filename='isotope_info.js') }}"></script>
+<script src="{{ url_for('static', filename='reactor2d.js') }}"></script>
+<script src="{{ url_for('static', filename='explorer.js') }}"></script>
+<script src="{{ url_for('static', filename='isodata.js') }}"></script>
+</body>
+</html>

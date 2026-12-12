@@ -255,7 +255,7 @@ def report():
             return "data:image/png;base64," + base64.b64encode(_plot_png(name, args)).decode()
         return f"/plot/{name}.png" + ("?" + "&".join(f"{k}={v}" for k, v in args.items()) if args else "")
 
-    return render_template("report.html", chart=chart, static=static, embed=bool(request.args.get("embed")),
+    return render_template("report.html", chart=chart, static=static, css=(C.BASE / "static" / "explorer.css").read_text(encoding="utf-8") if static else "", js=("".join((C.BASE / "static" / f).read_text(encoding="utf-8") + "\n;" for f in ("vendor/chart.umd.js", "report.js"))).replace("</script", "<\\/script") if static else "", embed=bool(request.args.get("embed")),
                            r=report_mod.build_context(), iaea=iaea_client.STATUS)
 
 
@@ -483,6 +483,12 @@ def plot(name):
 def index():
     """Country explorer: navbar of countries -> 3D reactor + isotopes on one side, interactive graphs on the other."""
     return render_template("index.html")
+
+
+@app.get("/demo")
+def demo():
+    """Two-minute guided demo: instability, half-life, problem isotopes, uses, safety link."""
+    return render_template("demo.html")
 
 
 @app.get("/analysis")

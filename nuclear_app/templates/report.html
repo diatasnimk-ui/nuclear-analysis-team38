@@ -3,177 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Isotope lifetime, safety and power - final analysis</title>
+<title>Final analysis - Nuclear Insight</title>
+{% if static %}<style>{{ css|safe }}.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 12px}.ctl label{font-weight:600;font-size:13.5px;display:flex;gap:8px;align-items:center}
+.ctl select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:260px;font-weight:600}
+.cv{position:relative;height:340px}.cv.tall{height:400px}
+.sbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}.sbs>.card{min-width:0}.sbs h3{font-size:16px;margin-bottom:8px}
+.statrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.statrow div{background:var(--line2);border-radius:8px;padding:8px 10px}.statrow b{display:block;font-size:17px;color:var(--c-ink)}.statrow span{font-size:12px;color:var(--mut)}
+.read{margin:12px 0 0;padding:10px 12px;border-left:5px solid var(--c);background:var(--c-soft);border-radius:0 8px 8px 0}
+#lkDia svg,.cyc svg{width:100%;height:auto;display:block}.cyc{margin:6px 0}
+.pk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:13px;font-weight:600}.pk i{width:11px;height:11px;border-radius:50%}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}.tri .card h3{font-size:15px;margin-bottom:4px}
+@media (max-width:860px){.sbs{grid-template-columns:1fr}.statrow{grid-template-columns:1fr}}
+</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='explorer.css') }}">{% endif %}
 <style>
-  :root{--bg:#f3f5f4;--card:#fff;--ink:#242a27;--muted:#59665f;--line:#d7dfd9;--accent:#107c41;--teal:#107c41;--blue:#217346;
-        --ok:#e8f3eb;--warn:#edf5ee;--mech:#e3eddf}
-  *{box-sizing:border-box}
-  body{margin:0;font:16px/1.65 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
-  .wrap{max-width:980px;margin:0 auto;padding:0 20px 64px}
-  header.top{padding:34px 0 10px}
-  header.top h1{font-size:30px;line-height:1.2;margin:0 0 8px}
-  header.top p{margin:0;color:var(--muted);max-width:68ch}
-  nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0 6px;font-size:14px}
-  nav.toc a{color:var(--blue);text-decoration:none;border-bottom:1px solid transparent} nav.toc a:hover{border-color:var(--blue)}
-  .btn{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;padding:7px 14px;border-radius:8px;font-size:14px;margin-top:12px}
-  h2{font-size:22px;margin:44px 0 6px;padding-top:6px;border-top:2px solid var(--line)}
-  h2 .n{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:28px;height:28px;text-align:center;line-height:28px;font-size:15px;margin-right:8px;vertical-align:2px}
-  h3{font-size:17px;margin:26px 0 4px}
-  p.lead{color:var(--muted);margin:2px 0 14px;max-width:70ch}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
-  .finding{display:flex;gap:12px;margin:0 0 14px} .finding:last-child{margin:0}
-  .finding > i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-style:normal;text-align:center;line-height:26px;font-size:14px;margin-top:2px}
-  .answer{border-left:5px solid var(--accent);background:var(--warn);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0}
-  img.plot{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
-  figcaption{color:var(--muted);font-size:13.5px;margin-top:6px} figure{margin:12px 0}
-  table{border-collapse:collapse;width:100%;font-size:14px} th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  th{color:var(--muted);font-weight:600;font-size:13px} td.n{text-align:right;font-variant-numeric:tabular-nums}
-  .tablewrap{overflow-x:auto}
-  .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12.5px;border:1px solid var(--line);white-space:nowrap}
-  .pill.ok{background:var(--ok);border-color:var(--teal)} .pill.bad{background:var(--warn);border-color:#8ab99a} .pill.mech{background:var(--mech);border-color:#7a9a7d}
-  .steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
-  .steps li{counter-increment:s;position:relative;padding:4px 0 8px 40px}
-  .steps li:before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;text-align:center;line-height:28px;font-size:14px}
-  dl.gl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0} dl.gl dt{font-weight:600} dl.gl dd{margin:0;color:var(--muted)}
-  ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:5px 0}
-  code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
-  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-  .small{font-size:13.5px;color:var(--muted)}
-  @media (max-width:560px){dl.gl{grid-template-columns:1fr} header.top h1{font-size:25px}}
-  html{scroll-behavior:smooth;scroll-padding-top:70px}
-  .rnav{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,.02)}
-  .rnav-in{max-width:980px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:4px;min-height:52px;flex-wrap:wrap}
-  .rbrand{font-weight:700;color:var(--ink);text-decoration:none;margin-right:10px;padding:6px 8px;border-radius:8px}.rbrand:hover{background:var(--bg)}
-  .dd{position:relative}
-  .dd>button{background:none;border:0;font:inherit;font-weight:600;font-size:14.5px;color:var(--ink);padding:8px 12px;border-radius:8px;cursor:pointer}
-  .dd>button::after{content:"";display:inline-block;margin-left:7px;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
-  .dd>button:hover,.dd.open>button,.dd.here>button{background:var(--ok);color:var(--accent)}
-  .menu{display:none;position:absolute;left:0;top:calc(100% + 4px);min-width:250px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 30px rgba(20,40,30,.16)}
-  .dd.open .menu{display:block}
-  .menu a{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:14.5px}
-  .menu a b{color:var(--muted);font-weight:600;min-width:1.4em}
-  .menu a:hover,.menu a.cur{background:var(--ok);color:var(--accent)}
-  .rnav .sp{flex:1}.rnav .tail a{color:var(--accent);font-weight:600;font-size:14px;text-decoration:none;padding:8px 10px}
-  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .chain{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
-  .chain div{background:var(--ok);border:1px solid #bcd6c4;border-radius:10px;padding:10px 11px;font-size:14px;position:relative}
-  .chain div b{display:block;font-size:13px;color:var(--accent);margin-bottom:2px}
-  .chain div+div::before{content:"\203A";position:absolute;left:-10px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:20px;font-weight:700}
-  .ev3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-  .ev3 .card{margin:0}.ev3 h3{margin-top:0}
-  .verdict{border-left:5px solid var(--accent);background:var(--warn);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0}
-  .tick{color:var(--accent);font-weight:700}.part{color:#8a5c00;font-weight:700}
-  @media (max-width:760px){.chain{grid-template-columns:1fr}.chain div+div::before{content:"\2193";left:50%;top:-14px;transform:translateX(-50%)}.menu{position:fixed;left:10px;right:10px;top:56px}}
-  {% if embed %}header.top,.rnav{display:none}{% endif %}
-  @media print{nav.toc,.btn,.rnav{display:none} .card,figure{break-inside:avoid}}
+.rp{max-width:1180px;margin:0 auto;padding:0 20px 50px}.rp .band{padding:38px 0 14px}.rp .band-head{margin-bottom:16px}.rp h3{margin-top:28px}
+.rp .band-head h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c-ink);color:#fff;font-size:15px;margin-right:10px;vertical-align:3px}
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.finds .card{display:flex;gap:12px}.finds i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c-ink);color:#fff;font-style:normal;text-align:center;line-height:26px;font-size:14px}
+.answer{margin:18px 0;border-left:6px solid var(--c);background:var(--c-soft);border-radius:0 10px 10px 0;padding:14px 18px}
+.fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.fleet .card{border-top:5px solid var(--k)}.fleet h3{font-size:18px;color:var(--ki)}
+.fleet .m{margin-top:10px;font-size:12.5px;color:var(--mut)}.fleet .m b{color:var(--ink);font-size:15px;float:right}
+.bar{height:7px;background:var(--line2);border-radius:4px;margin:3px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--k);border-radius:4px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:14px 0}
+.flow>div{flex:1 1 150px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;position:relative}
+.flow>div+div::before{content:"\203A";position:absolute;left:-10px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:700;color:var(--c-ink);background:var(--bg);line-height:1}
+.flow b{display:block;color:var(--c-ink);font-size:13px}
+.ladder{display:grid;gap:10px}
+.rung{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.rung h4{font-size:14px}.rung h4 span{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.rung .lab{border-left:8px solid var(--k);padding-left:10px}
+.pills{display:flex;flex-wrap:wrap;gap:5px}.pills span{font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--line2);border:1px solid var(--line)}
+.stack{display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--line2)}.stack i{display:block;min-width:3px}
+.mixrow{display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:center;margin:9px 0;font-size:14px;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin-top:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.linkfig svg{width:100%;height:auto;display:block}
+.legendline{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--mut);margin-top:8px}.legendline i{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:3px;margin-right:6px}
+.link-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.link-evidence .card{min-width:0}.link-evidence .plot{max-width:none}
+.link-evidence figure{margin:0}
+.meter{height:12px;background:var(--line2);border-radius:6px;position:relative;margin:6px 0 4px}.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--c)}
+.ev3{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}.ev3 h3{font-size:16px;margin-bottom:6px}
+.verdict{border-left:6px solid var(--c);background:var(--c-soft);border-radius:0 10px 10px 0;padding:14px 18px;margin:18px 0}
+.verdict ul{margin:6px 0 0;padding-left:20px}.verdict li{margin:5px 0}
+.tick{color:#00755a;font-weight:700}.part{color:#8a5c00;font-weight:700}
+dl.gl{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;margin:0}dl.gl dt{font-weight:600}dl.gl dd{margin:0;color:var(--mut)}
+img.plot{width:100%;max-width:760px;height:auto;display:block;margin:0 auto;border-radius:8px}
+.plot-card{margin-top:16px}.plot-card figcaption{font-size:12.5px;color:var(--mut);margin-top:8px}
+.safety-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.safety-flow div{position:relative;background:#fff;border:1px solid var(--line);border-top:4px solid var(--k);border-radius:8px;padding:12px;font-size:13px}
+.safety-flow b{display:block;color:var(--ink);margin-bottom:4px}
+.safety-flow small{color:var(--mut)}
+.conclusion{border-left:6px solid var(--c);background:var(--c-soft);border-radius:0 10px 10px 0;padding:18px 22px}
+.conclusion li{margin:8px 0}
+.half-life-demo,.conclusion-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.half-life-demo>div,.conclusion-map>div{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px}
+.half-life-demo b,.conclusion-map b{display:block;margin-bottom:7px}
+.conclusion-map>div{border-top:4px solid var(--k)}
+@media (max-width:560px){.link-evidence{grid-template-columns:1fr}}
+@media (max-width:760px){.rung,.mixrow{grid-template-columns:1fr}dl.gl{grid-template-columns:1fr}.top .menus{display:none}}
+@media (max-width:640px){.safety-flow{grid-template-columns:1fr 1fr}.half-life-demo,.conclusion-map{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-{% set groups = [
- ('Findings', [('answer','1','Short answer'),('fleets','2','The five fleets')]),
- ('Isotopes', [('lifetimes','3','What isotope lifetime means'),('types','4','Isotopes by reactor type'),('iaea','5','Isotope data (IAEA)')]),
- ('Evidence', [('links','6','Linking factors'),('safety-link','7','Half-life, output and safety')]),
- ('Data quality', [('gaps','8','Gaps in the data'),('limits','9','Limitations'),('glossary','10','Glossary')])] %}
-<nav class="rnav" aria-label="Report sections"><div class="rnav-in">
-  <a class="rbrand" href="/">&larr; Explorer</a>
-  {% for g, items in groups %}<div class="dd" data-ids="{{ items|map(attribute=0)|join(',') }}"><button aria-expanded="false" aria-haspopup="true">{{ g }}</button>
-    <div class="menu">{% for id, n, t in items %}<a href="#{{ id }}"><b>{{ n }}</b>{{ t }}</a>{% endfor %}</div></div>{% endfor %}
-  <span class="sp"></span><span class="tail"><a href="/#isotopes">Isotope data</a><a href="/analysis">Technical analysis</a></span>
-</div></nav>
-<div class="wrap">
 <header class="top">
-  <h1>How does isotope lifetime affect nuclear safety and power production?</h1>
-  <p>Final analysis for China, France, South Korea, Russia and the USA. Written to be read without running any code.</p>
-  {% if not static %}<a class="btn" href="/atlas?mode=3d">Explore reactor designs in 3D &rarr;</a>{% endif %}
+  <a class="brand" href="/" aria-label="Nuclear Insight home"><span class="mark" aria-hidden="true"></span><b>Nuclear Insight</b></a>
+  <nav class="menus" aria-label="Report sections">
+    <a class="btn solid" href="/demo">2-min demo</a><a class="btn" href="#answer">Answer</a><a class="btn" href="#fleets">Fleets</a><a class="btn" href="#lifetimes">Lifetimes</a><a class="btn" href="#links">Relationships</a><a class="btn" href="#safety-link">Safety</a><a class="btn" href="#conclusion">Conclusion</a>
+    {% if not static %}<a class="btn solid" href="/">&larr; Explorer</a>{% endif %}
+  </nav>
 </header>
+<div class="rp">
+<section class="band"><div class="band-head"><h1 style="font-size:34px;margin-bottom:10px">How does isotope lifetime affect nuclear safety and power production?</h1>
+<p>Final analysis for China, France, South Korea, Russia and the USA. Every number is read from the project database.</p></div></section>
 
-<h2 id="answer"><span class="n">1</span>The short answer</h2>
-<p class="lead">Five findings, in plain language. Every number below is read from the project database.</p>
-<div class="card">
-  {% for f in r.findings %}<div class="finding"><i>{{ loop.index }}</i><div>{{ f|safe }}</div></div>{% endfor %}
-</div>
-<div class="answer">{{ r.answer|safe }}</div>
+<section class="band" id="answer"><div class="band-head"><h2><span class="n">1</span>The short answer</h2></div>
+<div class="finds">{% for f in r.findings %}<div class="card"><i>{{ loop.index }}</i><div>{{ f|safe }}</div></div>{% endfor %}</div>
+<figure class="card plot-card"><img class="plot" src="{{ chart('report_fleets') }}" alt="Horizontal bar charts compare operating nuclear capacity and implied load factor in the five countries"><figcaption>Fleet size and implied load factor are different measures; the latter is a proxy, not a safety measure.</figcaption></figure>
+<div class="answer">{{ r.answer|safe }}</div><h3 style="margin:24px 0 10px">How the analysis was built</h3><div class="flow"><div><b>14 PRIS exports</b>Reactors, capacity, age, output</div><div><b>Harmonised table</b>One row per country, comparable fields only</div><div><b>Isotope map</b>Design, fuel and burn-up give each unit an isotope list</div><div><b>Inventory model</b>Fission yields and half-lives give Cs-137 and other inventories</div><div><b>Relationships</b>Rank correlations across the five countries</div></div></section>
 
-<h2 id="fleets"><span class="n">2</span>The five fleets side by side</h2>
-<p class="lead">Fleet size, age and output come from the IAEA PRIS exports (operating reactors only). Load factor is calculated from lifetime output, so it is a stand-in for the measured value, which exists only for the whole world.</p>
-<div class="card tablewrap"><table>
-  <thead><tr><th>Country</th><th class="n">Operating reactors</th><th class="n">Capacity (GW)</th><th class="n">Mean age (years)</th><th class="n">Lifetime output (TWh)</th><th class="n">Implied load factor</th><th class="n">Median design burn-up (GWd/t)</th></tr></thead>
-  <tbody>{% for c in r.country_rows %}<tr><td><b>{{ c.country }}</b></td><td class="n">{{ c.reactors }}</td><td class="n">{{ '%.1f'|format(c.gw) }}</td><td class="n">{{ '%.1f'|format(c.age) }}</td><td class="n">{{ '{:,.0f}'.format(c.twh) }}</td><td class="n">{{ '%.0f'|format(c.lf) }}%</td><td class="n">{{ '%.1f'|format(c.burnup) }}</td></tr>{% endfor %}</tbody></table></div>
-<figure><img class="plot" src="{{ chart('profile') }}" alt="Bar charts of reactors, capacity and age for each country">
-<figcaption>Three views of the fleets. Bars are labelled with their values.</figcaption></figure>
-<figure><img class="plot" src="{{ chart('confound') }}" alt="Scatter plots of productivity and load factor against mean age">
-<figcaption><b>A caution about output per GW.</b> Lifetime output per GW (left) simply rises with fleet age, because older fleets have had more years to produce. Dividing age out (right) gives a fairer picture: all five countries sit within a few points of each other.</figcaption></figure>
+<section class="band alt" id="fleets"><div class="band-head"><h2><span class="n">2</span>The five fleets side by side</h2>
+<p>Size, age and output from the IAEA PRIS exports (operating reactors). Bars compare each country with the largest value.</p></div>
+{% set cols = {'USA':('#0072B2','#005a8c'),'France':('#CC79A7','#98457a'),'China':('#D55E00','#a24800'),'Russia':('#009E73','#00755a'),'S. Korea':('#E69F00','#8a5c00'),'Korea':('#E69F00','#8a5c00')} %}
+{% set mx = {'gw': r.country_rows|map(attribute='gw')|max, 'age': r.country_rows|map(attribute='age')|max, 'lf': 100, 'burnup': r.country_rows|map(attribute='burnup')|max} %}
+<div class="fleet">{% for c in r.country_rows %}{% set k = cols.get(c.country, ('#5c6773','#33404d')) %}
+<div class="card" style="--k:{{ k[0] }};--ki:{{ k[1] }}"><h3>{{ c.country }}</h3>
+ <div class="m">Operating reactors <b>{{ c.reactors }}</b></div>
+ <div class="m">Capacity <b>{{ '%.0f'|format(c.gw) }} GW</b></div><div class="bar"><i style="width:{{ c.gw/mx.gw*100 }}%"></i></div>
+ <div class="m">Mean age <b>{{ '%.1f'|format(c.age) }} y</b></div><div class="bar"><i style="width:{{ c.age/mx.age*100 }}%"></i></div>
+ <div class="m">Implied load factor <b>{{ '%.0f'|format(c.lf) }}%</b></div><div class="bar"><i style="width:{{ c.lf }}%"></i></div>
+ <div class="m">Median burn-up <b>{{ '%.0f'|format(c.burnup) }} GWd/t</b></div><div class="bar"><i style="width:{{ c.burnup/mx.burnup*100 }}%"></i></div></div>{% endfor %}</div>
+<div class="flow"><div><b>Older fleet</b>More years of operation</div><div><b>More lifetime output</b>Output adds up every year</div><div><b>Looks "more productive"</b>Per GW, but only because of age</div><div><b>Fair comparison</b>Divide age out: load factors sit within a few points</div></div><h3 style="margin:24px 0 10px">Compare the fleets on any measure</h3><div class="card"><div class="ctl"><label>Measure <select id="flSel"></select></label></div><div class="cv"><canvas id="flChart" role="img" aria-label="Bar chart comparing the five fleets on the selected measure"></canvas></div></div></section>
 
-<h2 id="lifetimes"><span class="n">3</span>What "isotope lifetime" means</h2>
-<p class="lead">Fission splits uranium and plutonium atoms into radioactive fragments. Each fragment loses its radioactivity at its own fixed rate, measured by its <b>half-life</b>. Half-lives in a reactor range from seconds to billions of years.</p>
-<figure><img class="plot" src="{{ chart('decay_modes') }}" alt="Diagram of alpha, beta and gamma decay"></figure>
-<figure><img class="plot" src="{{ chart('lifetime_strip') }}" alt="Timeline of isotope half-lives on a log scale">
-<figcaption>Eleven isotopes on one scale. Lifetime tells you what each isotope is a problem <i>for</i>: hours (power control), days (accident release), decades (spent-fuel heat), millennia (waste isolation). This grouping is background nuclear physics, not a result of our data.</figcaption></figure>
-<div class="card tablewrap"><h3 style="margin-top:0">Every isotope in our map, grouped by half-life</h3><table>
-  <thead><tr><th>Half-life band</th><th>Isotopes mapped</th></tr></thead>
-  <tbody>{% for band, names in r.band_tbl.items() %}<tr><td style="white-space:nowrap"><b>{{ band }}</b></td><td>{{ names }}</td></tr>{% endfor %}</tbody></table></div>
+<section class="band" id="lifetimes"><div class="band-head"><h2><span class="n">3</span>What "isotope lifetime" means</h2>
+<p>Fission splits uranium and plutonium atoms into radioactive fragments. Each loses its radioactivity at its own fixed rate, its <b>half-life</b>, from seconds to billions of years. Each band below matters for a different job.</p></div>
+{% set bands = [('< 1 day','Hours','Power control and restart','#bcd9ec'),('1 day - 1 year','Days to months','Accident release','#7fb4d6'),('1 - 100 years','Decades','Spent-fuel heat','#3b8cc0'),('100 - 100,000 years','Millennia','Waste isolation','#1c5f93'),('> 100,000 years','Geological time','Long-term repository','#0b3a63')] %}
+<div class="ladder">{% for b, t, j, col in bands %}<div class="rung"><div class="lab" style="--k:{{ col }}"><h4>{{ b }}<span>{{ t }}: {{ j }}</span></h4></div><div class="pills">{% for n in r.band_tbl[b].split(', ') %}<span>{{ n }}</span>{% endfor %}</div></div>{% endfor %}</div>
+<div class="grid2" style="margin-top:16px"><figure class="card"><img class="plot" src="{{ chart('decay_modes') }}" alt="Diagram of alpha, beta and gamma decay"><figcaption class="small">Decay mode tells how a nucleus changes; half-life tells how quickly the population changes.</figcaption></figure>
+<figure class="card"><img class="plot" src="{{ chart('isomap_bands') }}" alt="Stacked bar chart of average isotope counts per reactor in five half-life bands"><figcaption class="small">Average expected isotope list per unit, grouped by half-life band; not measured isotope quantities.</figcaption></figure></div><h3 style="margin:24px 0 10px">How long each isotope lasts</h3><div class="sbs"><div class="card"><h3>Remaining after the reactor stops</h3><div class="ctl" id="psPick"></div><div class="cv tall"><canvas id="psChart" role="img" aria-label="Line chart of the fraction of each isotope remaining over time on a log time axis"></canvas></div><p class="small">Single-isotope decay from the IAEA half-lives. Xe-135 is gone in days; Cs-137 takes centuries; I-129 is effectively permanent.</p></div>
+<div class="card"><h3>Decay heat after shutdown</h3><div class="ctl"><label>Reactor had run for <select id="dhSel"><option value="0.25">3 months</option><option value="1" selected>1 year</option><option value="3">3 years</option></select></label></div><div class="cv tall"><canvas id="dhChart" role="img" aria-label="Log-log chart of decay heat as a percentage of full power after shutdown"></canvas></div><p class="small">Way-Wigner approximation: about 6-7% of full power at once, under 1% within a day. Short half-lives set this heat, so cooling must continue.</p></div></div></section>
 
-<h2 id="types"><span class="n">4</span>Which isotopes does each reactor type produce?</h2>
-<p class="lead">Phase 3 maps every reactor unit that has design data to a list of expected isotopes, using fuel, moderator, coolant and burn-up. Almost every unit in these five countries is a light-water reactor, so the lists are very similar between countries.</p>
-<figure><img class="plot" src="{{ chart('techmix') }}" alt="Stacked bars of reactor technology per country">
-<figcaption>Technology mix. The minority designs (Russia's RBMK units, France's gas-graphite units, Korea's and China's heavy-water units) are where countries differ.</figcaption></figure>
-<figure><img class="plot" src="{{ chart('isomap_bands') }}" alt="Isotopes per unit by half-life band for each country"></figure>
-<figure><img class="plot" src="{{ chart('isomap_matrix') }}" alt="Matrix of isotopes against reactor technology">
-<figcaption>Read across a row to see which technologies produce that isotope. Carbon-14 and chlorine-36 appear for graphite designs only; sodium-22 for fast reactors only.</figcaption></figure>
-<div class="small">The isotope lists are <b>rule-based proposals, not measurements</b>: {{ r.n_units }} units mapped, each checked by at least two team members (see Gaps).</div>
+<section class="band alt" id="types"><div class="band-head"><h2><span class="n">4</span>Which reactor types does each fleet run?</h2>
+<p>The reactor design decides which isotopes appear. Almost every unit is light-water, so isotope lists are similar; the minority designs are where countries differ.</p></div>
+{% set fc = {'Light-water':'#0072B2','Heavy-water':'#56B4E9','Gas-graphite':'#8a8f98','High-temp gas':'#CC79A7','Fast sodium':'#D55E00','RBMK':'#E69F00','Graphite':'#5d6168','Other':'#cfd5db'} %}
+<div class="card">{% for m in r.mix_rows %}<div class="mixrow"><span>{{ m.country }}</span><div class="stack">{% for p in m.parts %}<i style="width:{{ p.share }}%;background:{{ fc.get(p.fam,'#cfd5db') }}" title="{{ p.fam }}: {{ p.n }} units"></i>{% endfor %}</div></div>{% endfor %}
+<div class="key">{% for k, v in fc.items() %}<span><i style="background:{{ v }}"></i>{{ k }}</span>{% endfor %}</div></div>
+<figure class="card plot-card"><img class="plot" src="{{ chart('techmix') }}" alt="Stacked chart compares reactor technology mix across the five fleets"><figcaption>Technology mix for all units listed in the design file; it includes units beyond the operating-fleet totals.</figcaption></figure>
+<div class="grid2" style="margin-top:14px"><div class="card"><h3>Graphite designs add</h3><p>Carbon-14 and chlorine-36.</p></div><div class="card"><h3>Sodium-cooled reactors add</h3><p>Sodium-22. Heavy-water reactors add tritium in bulk.</p></div></div><h3 style="margin:24px 0 10px">Burn-up by country</h3><div class="sbs"><div class="card"><div class="cv"><canvas id="buChart" role="img" aria-label="Grouped bars of median design burn-up per country, all technologies and light-water only"></canvas></div></div>
+<div class="card"><h3>Why this matters for isotopes</h3><div class="cyc" id="cyBu" data-nodes="More energy per tonne of fuel|More fission products built up|Longer-lived isotopes accumulate|Heavier spent-fuel handling|Operators weigh fuel cost against that" data-label="Burn-up and isotope accumulation cycle"></div><p class="small">Higher burn-up gets more energy from each tonne but leaves more fission products and heavier actinides per tonne of used fuel.</p></div></div></section>
 
-<h2 id="iaea"><span class="n">5</span>Isotope data from the IAEA</h2>
-<p class="lead">The isotope half-lives and decay properties in this project come from the IAEA Live Chart of Nuclides API (<code>nds.iaea.org/relnsd</code>), not from a hand-typed table. Nothing was dropped: the full table is now in the explorer.</p>
-<div class="card">
-  <ul class="tight">
-    <li><b>Ground states.</b> {% if r.xc %}{{ '{:,}'.format(r.xc.n_ground) }} nuclides{% else %}The full nuclide table{% endif %} with half-life, decay mode, spin and parity, abundance and Q-values, drawn on an interactive chart of nuclides.</li>
-    <li><b>Excited levels.</b> Level schemes (energy, spin and parity, half-life of each level) per nuclide. The levels table for <b>Xe-135</b> from the team's own <code>livechart.csv</code> download (38 levels) is built in; any other nuclide can be fetched from the IAEA with one button.</li>
-    <li><b>Fission yields.</b> Cumulative U-235 thermal yields from the IAEA are used in the inventory model.</li>
-    {% if r.xc %}<li><b>Cross-check.</b> <b>{{ r.xc.matching }} of {{ r.xc.checked }}</b> half-lives in the team's reviewed reactor lists match the IAEA ground-state table to within 1%{% if r.xc.differing %}; the exceptions are {{ r.xc.differing|map(attribute='isotope')|join(', ') }}{% endif %}.</li>{% endif %}
-  </ul>
-  <p class="small" style="margin-bottom:0">Half-life matters for each isotope in a different way, which is the subject of the next sections. Browse the data in the <a href="/#isotopes">isotope explorer</a>.</p>
-</div>
+<section class="band" id="iaea"><div class="band-head"><h2><span class="n">5</span>Isotope data from the IAEA</h2>
+<p>Half-lives and decay properties come from the IAEA Live Chart of Nuclides, not a hand-typed table.</p></div>
+<div class="flow"><div><b>{% if r.xc %}{{ '{:,}'.format(r.xc.n_ground) }}{% else %}All{% endif %} ground states</b>Half-life, decay, spin, abundance</div><div><b>Excited levels</b>Level schemes per nuclide</div><div><b>Fission yields</b>U-235 thermal yields feed the inventory model</div>{% if r.xc %}<div><b>{{ r.xc.matching }} of {{ r.xc.checked }} match</b>Reviewed half-lives agree with the IAEA table within 1%</div>{% endif %}</div>
+<figure class="card plot-card"><img class="plot" src="{{ chart('isomap_matrix') }}" alt="Heatmap showing which reactor technologies include each mapped isotope and each isotope half-life"><figcaption>Presence in the expected design lists by technology, not measured inventory or production quantity.</figcaption></figure>
+{% if not static %}<a class="btn solid" href="/#isotopes">Browse the isotope explorer</a>{% endif %}</section>
 
-<h2 id="links"><span class="n">6</span>Do any of the four linking factors connect isotope lifetime to power?</h2>
-<p class="lead">The project named four candidate factors: <b>fleet age, load factor, burn-up and reactor technology</b>. Before testing any of them, each had to pass a measurability test. A fixed algorithm (<code>linking.py</code>) did this, so no one chose results by eye.</p>
-<ol class="steps">
-  <li><b>Coverage.</b> The factor must have a value for all five countries.</li>
-  <li><b>Variation.</b> It must differ between countries (spread of at least 5% of its average); a constant explains nothing.</li>
-  <li><b>Source.</b> Direct readings are preferred; calculated stand-ins (proxies) are allowed but labelled.</li>
-  <li><b>Circularity.</b> A factor and an outcome are dropped as a pair if both are computed from the same source numbers, because they would agree by construction.</li>
-</ol>
-<figure><img class="plot" src="{{ chart('link_matrix') }}" alt="Grid showing which factor-outcome links were tested or dropped">
-<figcaption>{{ r.n_pairs }} possible links; {{ r.n_tested }} survived. Grey = no variation between countries. Orange = circular. Yellow = tested but only because both quantities grow with age. Green = tested and independent.</figcaption></figure>
-<div class="card tablewrap"><h3 style="margin-top:0">Verdict for each factor</h3><table>
-  <thead><tr><th>Factor</th><th>Source</th><th>Verdict</th><th>Why</th><th class="n">Links tested / dropped</th></tr></thead>
-  <tbody>{% for f in r.factor_rows %}<tr><td><b>{{ f.label }}</b></td><td>{{ f.prov }}</td>
-   <td><span class="pill {{ 'ok' if f.verdict.startswith('KEPT') else ('mech' if f.verdict=='FLAGGED' else 'bad') }}">{{ f.verdict }}</span></td>
-   <td>{{ f.why }}</td><td class="n">{{ f.tested }} / {{ f.dropped }}</td></tr>{% endfor %}</tbody></table></div>
+<section class="band alt" id="links"><div class="band-head"><h2><span class="n">6</span>How the factors relate to the outcomes</h2>
+<p>These views pair the link map with the measured correlations. The bars show Spearman ρ and exact p-values across five countries; a correlation is evidence of association, not proof of cause. The only statistically significant result is mechanical because both quantities accumulate with fleet age.</p></div>
+<div class="ctl"><label for="lkSel">Choose a relationship</label><select id="lkSel"></select><span class="small">or click a line in the cycle</span></div>
+<div class="sbs"><div class="card"><h3>The graph: five countries</h3><div class="cv tall"><canvas id="lkChart" role="img" aria-label="Scatter plot of the selected relationship, one dot per country"></canvas></div><div class="statrow" id="lkStats"></div><div class="read" id="lkRead"></div></div>
+<div class="card"><h3>The cycle: technology to burn-up to isotopes to power</h3><div id="lkDia"></div><div class="legendline"><span><i style="border-color:#0a7a55"></i>rise together</span><span><i style="border-color:#c2570c"></i>move opposite ways</span><span><i style="border-color:#8a95a1"></i>no clear pattern</span><span><i style="border-color:#0a7a55;border-top-style:dotted"></i>built-in effect</span></div><p class="small">Line width = strength of rank agreement. Curved lines are the cycle; straight lines are direct links. Each line is computed from the five countries' own values.</p></div></div>
+<h3 style="margin:24px 0 10px">All links at a glance</h3>
+<div class="link-evidence"><figure class="card linkfig">{{ r.link_svg|safe }}<figcaption class="small">Factors on the left, outcomes on the right.</figcaption></figure>
+<figure class="card"><img class="plot" src="{{ chart('link_evidence') }}" alt="Horizontal bar chart of Spearman correlations and exact p-values for each tested factor-outcome pair across five countries"><figcaption class="small">Gold marks the built-in age-output relationship; other results are not statistically significant.</figcaption></figure></div>
+<h3 style="margin:26px 0 10px">Burn-up differs by technology and by country</h3>
+<div class="grid2">{% for u in r.unit_rows %}<div class="card"><b>{{ u.test.split(' ',1)[1]|capitalize }}</b><div class="meter"><i style="width:{{ [u.eps2*100/0.3*0.3*3.3,100]|min }}%"></i></div><p class="small">Difference strength {{ '%.2f'|format(u.eps2) }} on a 0-1 scale · {{ u.n }} reactor units</p></div>{% endfor %}</div>
+<p class="small">Even among light-water reactors the countries differ, so technology mix alone does not explain burn-up.</p></section>
 
-<h3>The links that were tested (country level, five countries)</h3>
-<figure><img class="plot" src="{{ chart('link_scatter') }}" alt="Scatter plots of each tested link">
-<figcaption>Each dot is a country. <b>rho</b> is +1 when the countries rank in the same order on both measures and -1 when reversed. <b>p</b> is the exact chance of a ranking this strong arising at random. "Drop-one-country" shows how much rho moves if any single country is left out: wide ranges mean the result hangs on one country.</figcaption></figure>
-<div class="card tablewrap"><table>
-  <thead><tr><th>Factor</th><th>Outcome</th><th class="n">rho</th><th class="n">p</th><th>Drop-one range</th><th>Reading</th></tr></thead>
-  <tbody>{% for t in r.link_rows %}<tr><td>{{ t.factor }}</td><td>{{ t.outcome }}</td><td class="n">{{ '%+.2f'|format(t.rho) }}</td><td class="n">{{ '%.3f'|format(t.p) }}</td><td>{{ t.loo }}</td>
-   <td>{% if 'mechanical' in t.status %}<span class="pill mech">mechanical</span> {% endif %}{{ t.verdict }}</td></tr>{% endfor %}</tbody></table></div>
-<p class="small">With five countries the smallest possible p-value is 0.017, and only a perfect ranking gets below 0.05. A weak result therefore means "cannot tell", not "no link".</p>
-
-<h3>Where the data are rich enough: reactor level</h3>
-<figure><img class="plot" src="{{ chart('link_unit') }}" alt="Burn-up by technology and by country among light-water units">
-<figcaption>Burn-up (energy taken from each tonne of fuel) varies hugely by technology. Even among light-water reactors the countries differ, so technology mix alone does not explain country differences.</figcaption></figure>
-<div class="card tablewrap"><table>
-  <thead><tr><th>Test</th><th class="n">Units</th><th class="n">Effect size</th><th class="n">p</th><th>Medians</th></tr></thead>
-  <tbody>{% for u in r.unit_rows %}<tr><td>{{ u.test }}</td><td class="n">{{ u.n }}</td><td class="n">{{ '%.2f'|format(u.eps2) }}</td><td class="n">{{ '%.1e'|format(u.p) }}</td><td class="small">{{ u.detail }}</td></tr>{% endfor %}</tbody></table></div>
-<p class="small">Effect size runs from 0 (no difference) to 1 (groups do not overlap); about 0.01 is small, 0.06 medium, 0.14 large.</p>
-
-<h3>What was left out, and why</h3>
-<div class="card tablewrap"><table>
-  <thead><tr><th>Item</th><th>Rule that removed it</th><th>Reason</th></tr></thead>
-  <tbody>{% for e in r.excl %}<tr><td>{{ e.item }}</td><td style="white-space:nowrap">{{ e.stage }}</td><td>{{ e.reason }}</td></tr>{% endfor %}</tbody></table></div>
-
-<h2 id="safety-link"><span class="n">7</span>How isotope half-life links to safety and power</h2>
-<p class="lead">The link is <b>indirect</b>. An isotope's half-life does not by itself make a reactor unsafe. It decides how the fuel changes while it runs, how much output the reactor can deliver, and what is left to manage after shutdown. Safety is affected when operators or countries try to push output back up against those changes.</p>
+<section class="band" id="safety-link"><div class="band-head"><h2><span class="n">7</span>How isotope half-life links to safety and power</h2>
+<p>The link is <b>indirect</b>. Half-life does not make a reactor unsafe by itself. It decides how the fuel changes while it runs, how much output it can deliver, and what must be managed after shutdown. Safety is affected when operators push output back up against those changes.</p></div>
 <div class="chain" role="list">
   <div role="listitem"><b>1. Half-life</b>Each isotope builds up and decays at its own fixed rate.</div>
   <div role="listitem"><b>2. Fuel changes</b>U-235 is used up and neutron-absorbing fission products build up.</div>
@@ -195,51 +153,59 @@
   <div class="card"><h3>France: output is adjusted to the grid</h3>
    <p>EDF's own study counts 31 TWh of output modulation in 2024 and 33 TWh in 2025, says safety requirements take precedence over economic optimisation, and treats fuel management as a major constraint. Each change of power moves the xenon balance, so fleets that adjust output more carry more of this management load.</p></div>
 </div>
-<h3>What our own data shows</h3>
-<div class="card tablewrap"><table>
- <thead><tr><th>Country</th><th class="n">Implied load factor</th><th class="n">Mean age (years)</th></tr></thead>
- <tbody>{% for c in r.country_rows|sort(attribute='lf', reverse=True) %}<tr><td><b>{{ c.country }}</b></td><td class="n">{{ '%.0f'|format(c.lf) }}%</td><td class="n">{{ '%.1f'|format(c.age) }}</td></tr>{% endfor %}</tbody></table></div>
+
+<h3 style="margin:26px 0 10px">Visual guide: half-life and safety timescales</h3>
+<div class="safety-flow" role="list" aria-label="How isotope half-life relates to nuclear safety timescales">
+ <div role="listitem" style="--k:#0072B2"><b>Hours: reactor response</b>Xe-135 changes reactivity and can complicate restart after a power change.<small>Operational control</small></div>
+ <div role="listitem" style="--k:#009E73"><b>Days: accident response</b>I-131 decays over days; release controls and protective actions focus on exposure pathways.<small>Emergency planning</small></div>
+ <div role="listitem" style="--k:#D55E00"><b>Decades: spent fuel</b>Cs-137 and Sr-90 persist after shutdown; cooling and shielding remain important.<small>Used-fuel management</small></div>
+ <div role="listitem" style="--k:#6a5acd"><b>Millennia+: waste isolation</b>Long-lived nuclides require repository safety assessments across long periods.<small>Long-term stewardship</small></div>
+</div>
+<div class="grid2"><figure class="card"><img class="plot" src="{{ chart('isotope_persistence') }}" alt="Log-scale curves show the normalized fraction of Xe-135, I-131, Cs-137 and Pu-239 remaining over time"><figcaption>Normalized radioactive decay for four example isotopes. Persistence is not the same as dose, toxicity or risk.</figcaption></figure>
+<figure class="card"><img class="plot" src="{{ chart('cooling') }}" alt="Log-scale chart of modeled isotope activity per tonne of discharged fuel as it cools over time"><figcaption>Screening-model activity after discharge for one tonne of fuel; model assumptions and limits apply.</figcaption></figure></div>
+
+<h3 style="margin:26px 0 10px">Load factor and fleet age</h3>
+<div class="card">{% for c in r.country_rows|sort(attribute='lf', reverse=True) %}{% set k = cols.get(c.country, ('#5c6773','#33404d')) %}<div class="mixrow" style="--k:{{ k[0] }}"><span>{{ c.country }}</span><div><div class="bar"><i style="width:{{ c.lf }}%"></i></div><span class="small">{{ '%.0f'|format(c.lf) }}% load factor · {{ '%.1f'|format(c.age) }} years mean age</span></div></div>{% endfor %}</div>
 <div class="verdict"><b>Does the evidence back the idea?</b>
-<ul class="tight">
- <li><span class="tick">Supported:</span> half-life drives how poisons and decay heat change over hours to days, and output falls as fuel is used up (NRC, physics of the iodine-xenon chain).</li>
+<ul>
+ <li><span class="tick">Supported:</span> half-life drives how poisons and decay heat change over hours to days, and output falls as fuel is used up.</li>
  <li><span class="tick">Supported:</span> pushing output back up when margins are small has caused serious problems: Chernobyl-4 (limits overridden) and Quad Cities (equipment damage after an uprate).</li>
- <li><span class="part">Partly:</span> "it becomes unsafe" is too strong as a general statement. Regulated plants raise and vary output inside written limits, and the large events above involved overridden limits or equipment that was not ready. The accurate version is <b>less safety margin, and real danger if the limits are not respected</b>.</li>
- <li><span class="part">Not shown by our data:</span> with five countries, calculated load factors and no per-country safety record, we cannot prove this link for any one country. France having the lowest implied load factor is consistent with its documented output adjustment but does not prove it.</li>
+ <li><span class="part">Nuance:</span> "unsafe" is too strong. Regulated plants vary output inside written limits. The accurate version is <b>less safety margin, and real danger if the limits are not respected</b>.</li>
 </ul></div>
-<p class="small"><b>Sources checked for this section:</b>
+<p class="small"><b>Sources:</b>
  <a href="https://www.nrc.gov/reading-rm/basic-ref/glossary/coastdown.html">US NRC: coastdown</a> ·
- <a href="https://world-nuclear.org/information-library/safety-and-security/safety-of-plants/appendices/chernobyl-accident-appendix-1-sequence-of-events">World Nuclear Association: Chernobyl sequence of events</a> ·
- <a href="https://www.power-eng.com/nuclear/steam-dryers-face-scrutiny-in-uprates/">Power Engineering: steam dryers and uprates</a> ·
+ <a href="https://world-nuclear.org/information-library/safety-and-security/safety-of-plants/appendices/chernobyl-accident-appendix-1-sequence-of-events">WNA: Chernobyl sequence of events</a> ·
+ <a href="https://www.power-eng.com/nuclear/steam-dryers-face-scrutiny-in-uprates/">Power Engineering: uprates</a> ·
  <a href="https://whatisnuclear.com/decay-heat.html">What is Nuclear: decay heat</a> ·
  <a href="https://www.edf.fr/sites/groupe/files/2026-02/2026_02_16_ETUDE_MODULATION.pdf">EDF modulation study (2026)</a> ·
- <a href="https://en.wikipedia.org/wiki/Xenon_pit">Xenon pit (background)</a>. Half-lives: IAEA Live Chart of Nuclides.</p>
+ <a href="https://en.wikipedia.org/wiki/Xenon_pit">Xenon pit</a>. Half-lives: IAEA Live Chart of Nuclides.</p><h3 style="margin:24px 0 10px">The xenon feedback loop, from the data</h3><div class="sbs"><div class="card"><h3>Xe-135 after a power cut</h3><div class="ctl"><label>Power after the cut <select id="xeSel"><option value="0">0% (shutdown)</option><option value=".2">20%</option><option value=".5" selected>50%</option></select></label></div><div class="cv"><canvas id="xeChart" role="img" aria-label="Line chart of Xe-135 relative to full power over 72 hours"></canvas></div><p class="small" id="xeNote"></p></div>
+<div class="card"><h3>Why pushing power back up costs margin</h3><div class="cyc" id="cyXe" data-nodes="Power is cut|Iodine-135 keeps decaying into xenon|Xenon absorbs neutrons|Less spare reactivity|Pressure to raise power again|Smaller safety margin" data-label="Xenon feedback loop"></div><p class="small">I-135 (6.6 h) feeds Xe-135 (9.1 h) faster than xenon decays, so the poison rises before it falls.</p></div></div></section>
 
-<h2 id="gaps"><span class="n">8</span>Gaps in the data</h2>
-<p class="lead">What is missing, and what it means for how far the results can be trusted.</p>
-<figure><img class="plot" src="{{ chart('gaps') }}" alt="Units with and without design data, and share of assumed isotope rows"></figure>
-<div class="card tablewrap"><table><tbody>{% for g in r.gaps %}<tr><td style="width:30%"><b>{{ g[0] }}</b></td><td>{{ g[1]|safe }}</td></tr>{% endfor %}</tbody></table></div>
-
-<h2 id="limits"><span class="n">9</span>Limitations</h2>
-<p class="lead">How the data were assembled, and what that means for how far the results can be pushed.</p>
-<div class="card"><ul class="tight">{% for l in r.limits %}<li>{{ l|safe }}</li>{% endfor %}</ul></div>
-
-<h2 id="glossary"><span class="n">10</span>Glossary</h2>
-<div class="card"><dl class="gl">{% for t, d in r.glossary %}<dt>{{ t }}</dt><dd>{{ d }}</dd>{% endfor %}</dl></div>
-
-<p class="small" style="margin-top:34px">Data: IAEA PRIS exports (14 files), harmonised to the fields available for all five countries. Half-lives: IAEA Live Chart of Nuclides where reachable, otherwise a built-in table of standard values
-(currently {{ r.hl_src|length }} source{{ '' if r.hl_src|length == 1 else 's' }}: {{ r.hl_src.keys()|join(', ') }}). Code, tests and decision log are in the project folder.</p>
+<section class="band alt" id="glossary"><div class="band-head"><h2><span class="n">8</span>Glossary</h2></div>
+<div class="card"><dl class="gl">{% for t, d in r.glossary %}{% if t not in ('Circular',) %}<dt>{{ t }}</dt><dd>{{ d }}</dd>{% endif %}{% endfor %}</dl>
+<h3 style="margin-top:20px">A half-life in three steps</h3>
+<div class="half-life-demo" role="img" aria-label="For a single isotope, 100 percent remains initially, 50 percent after one half-life, and 25 percent after two half-lives">
+ <div><b>Start</b><div class="meter"><i style="width:100%"></i></div><span class="small">100% remains</span></div>
+ <div><b>After 1 half-life</b><div class="meter"><i style="width:50%"></i></div><span class="small">50% remains</span></div>
+ <div><b>After 2 half-lives</b><div class="meter"><i style="width:25%"></i></div><span class="small">25% remains</span></div>
+</div><p class="small">Ideal single-isotope decay; this does not represent a reactor inventory or radiation risk.</p></div></section>
+<section class="band" id="conclusion"><div class="band-head"><h2><span class="n">9</span>Conclusion</h2>
+<p>What the isotope physics and this five-country comparison support—and what they do not.</p></div>
+<div class="conclusion-map" role="list" aria-label="Conclusion summary: isotope persistence informs safety management, but does not determine safety on its own">
+ <div role="listitem" style="--k:#0072B2"><b>Half-life sets persistence</b>Different isotopes matter on different timescales.</div>
+ <div role="listitem" style="--k:#009E73"><b>Persistence informs controls</b>Operations, cooling and waste stewardship address different periods.</div>
+ <div role="listitem" style="--k:#D55E00"><b>Safety is broader</b>Design, operating limits and measured conditions matter; lifetime alone is not a safety score.</div>
 </div>
-<script>
-(function(){var dds=[].slice.call(document.querySelectorAll('.dd'));
-function close(){dds.forEach(function(d){d.classList.remove('open');d.firstElementChild.setAttribute('aria-expanded','false')})}
-dds.forEach(function(d){d.firstElementChild.addEventListener('click',function(e){e.stopPropagation();var o=d.classList.contains('open');close();if(!o){d.classList.add('open');d.firstElementChild.setAttribute('aria-expanded','true')}})});
-document.addEventListener('click',close);document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
-[].forEach.call(document.querySelectorAll('.menu a'),function(a){a.addEventListener('click',close)});
-var secs=[].slice.call(document.querySelectorAll('h2[id]'));
-function spy(){var cur=null;secs.forEach(function(h){if(h.getBoundingClientRect().top<110)cur=h.id});
-dds.forEach(function(d){var ids=d.dataset.ids.split(',');d.classList.toggle('here',ids.indexOf(cur)>-1)});
-[].forEach.call(document.querySelectorAll('.menu a'),function(a){a.classList.toggle('cur',a.getAttribute('href')==='#'+cur)})}
-addEventListener('scroll',spy,{passive:true});spy();})();
-</script>
+<div class="conclusion"><b>Half-life matters to nuclear safety through timing and management, not as a stand-alone measure of danger.</b>
+<ul>
+ <li>Short-lived isotopes can affect reactor control and restart over hours, while decay heat and accident-response isotopes matter over days to decades.</li>
+ <li>Long-lived isotopes persist and shape spent-fuel and waste-management requirements, even as their activity per atom declines.</li>
+ <li>The fleet and isotope data describe technology mix and expected isotope lists, but do not show measured inventories or country-level safety outcomes.</li>
+ <li>Therefore, this evidence supports a physical mechanism and planning implications—not a ranking of countries or a claim that half-life alone makes a reactor unsafe.</li>
+</ul></div></section>
+<footer class="foot"><span>Data: IAEA PRIS exports, harmonised across the five countries. Half-lives: IAEA Live Chart of Nuclides.</span></footer>
+</div>
+<script>window.REPORT={links:{{ r.pair_json|safe }},fleet:{{ r.fleet_json|safe }},burn:{{ r.burn_json|safe }}};</script>
+{% if static %}<script>{{ js|safe }}</script>{% else %}<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script><script src="{{ url_for('static', filename='report.js') }}"></script>{% endif %}
 </body>
 </html>

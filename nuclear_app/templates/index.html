@@ -11,6 +11,7 @@
   <a class="brand" href="/" aria-label="Nuclear Insight home"><span class="mark" aria-hidden="true"></span><b>Nuclear Insight</b></a>
   <nav class="countries" id="countryNav" aria-label="Choose a country"></nav>
   <nav class="menus" aria-label="Page sections">
+    <a class="btn solid" href="/demo">2-min demo</a>
     <div class="dd"><button class="dd-btn" aria-expanded="false" aria-haspopup="true">Explore</button>
       <div class="dd-menu" role="menu">
         <a role="menuitem" href="#designs">Reactor designs</a>
@@ -23,7 +24,7 @@
       <div class="dd-menu right" role="menu">
         <a role="menuitem" href="/report">Full report</a>
         <a role="menuitem" href="/report#safety-link">Half-life, output and safety</a>
-        <a role="menuitem" href="/report#limits">Limitations</a>
+        
         <a role="menuitem" href="/analysis">Technical analysis</a>
       </div></div>
     <form id="bar" class="search" autocomplete="off" role="search">
@@ -37,16 +38,8 @@
   <section id="hero" class="hero" aria-live="polite"><div class="loading">Loading reactor data...</div></section>
 
   <section id="designs" class="band">
-    <div class="band-head"><h2>Reactor designs</h2><p>Choose a 2D schematic or an interactive 3D atlas for the selected country. The isotopes beside each design are from the reviewed reactor lists.</p></div>
-    <div class="design-viewbar">
-      <div class="chips" id="designModes" role="group" aria-label="Reactor visualisation">
-        <button class="chip" data-mode="2d" aria-pressed="true">2D schematics</button>
-        <button class="chip" data-mode="3d" aria-pressed="false">3D atlas</button>
-      </div>
-      <a class="btn" href="/atlas?mode=3d" target="_blank" rel="noopener">Open full screen</a>
-    </div>
-    <div id="design2d"><div id="designBody"></div></div>
-    <iframe id="design3d" class="design-atlas" title="Interactive 3D Reactor Atlas" hidden></iframe>
+    <div class="band-head"><h2>Reactor designs</h2><p>Each design is a rotatable 3D model. Drag to rotate, scroll to zoom, and hover a part to learn what it does. The isotopes beside it are the ones the reviewed reactor lists carry for that design.</p></div>
+    <div id="designBody"></div>
   </section>
 
   <section id="safety" class="band alt">
@@ -69,7 +62,7 @@
     <div class="band-head"><h2>Why half-life affects safety</h2><p>The link is indirect. Half-life does not make a reactor dangerous by itself; it decides how much power the fuel can still deliver and what happens when operators ask for more.</p></div>
     <div id="whyBody"></div>
   </section>
-  <footer class="foot"><span>Reactor and isotope records were reviewed by at least two team members. Half-lives and levels: IAEA Live Chart of Nuclides.</span><a href="/report#limits">Read the limitations</a></footer>
+  <footer class="foot"><span>Reactor and isotope records were reviewed by at least two team members. Half-lives and levels: IAEA Live Chart of Nuclides.</span><a href="/report#safety-link">Read the full report</a></footer>
 </main>
 
 <aside id="drawer" class="drawer" aria-label="Isotope details" hidden>
@@ -83,6 +76,8 @@
 <script src="{{ url_for('static', filename='vendor/chartjs-plugin-zoom.min.js') }}"></script>
 <script src="{{ url_for('static', filename='isotope_info.js') }}"></script>
 <script src="{{ url_for('static', filename='reactor2d.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}"></script>
+<script src="{{ url_for('static', filename='reactor3d.js') }}"></script>
 <script src="{{ url_for('static', filename='explorer.js') }}"></script>
 <script src="{{ url_for('static', filename='isodata.js') }}"></script>
 </body>

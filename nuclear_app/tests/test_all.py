@@ -74,7 +74,10 @@ def test_review_compare():
 def test_app_routes():
     import app
     c = app.app.test_client()
-    for u in ["/", "/report", "/report/download", "/atlas", "/api/isomap", "/api/linking", "/api/atlas?country=RU", "/plot/link_scatter.png", "/plot/isomap_matrix.png"]:
+    for u in ["/", "/report", "/report/download", "/atlas", "/api/isomap", "/api/linking", "/api/atlas?country=RU",
+              "/plot/link_scatter.png", "/plot/isomap_matrix.png", "/plot/report_fleets.png",
+              "/plot/isotope_persistence.png", "/plot/techmix.png", "/plot/isomap_bands.png",
+              "/plot/cooling.png", "/plot/link_evidence.png"]:
         assert c.get(u).status_code == 200, u
     assert c.get("/api/atlas?country=XX").status_code == 400
     assert b"data:image/png" in c.get("/report/download").data
@@ -85,11 +88,7 @@ def test_explorer_and_analysis_routes():
     c = A.app.test_client()
     home = c.get("/")
     assert home.status_code == 200 and b"countryNav" in home.data and b"explorer.js" in home.data
-    assert b'data-mode="2d"' in home.data and b'data-mode="3d"' in home.data
-    assert b'id="design3d"' in home.data
-    analysis = c.get("/analysis")
-    assert analysis.status_code == 200 and b"2D / 3D reactors" in analysis.data
-    assert b"&mode=3d" in analysis.data
+    assert c.get("/analysis").status_code == 200
     assert c.get("/static/vendor/chart.umd.js").status_code == 200     # Chart.js is bundled: works offline
     assert c.get("/static/isotope_info.js").status_code == 200
     for code in ("US", "FR", "CN", "RU", "KR"):
@@ -102,13 +101,11 @@ def test_explorer_and_analysis_routes():
     assert all(row["source"] in ("IAEA Live Chart", "reviewed export")
                for family in us_atlas["families"].values() for row in family["isotopes"])
     r2d = c.get("/static/reactor2d.js").get_data(as_text=True)
-    assert "Reactor2D" in r2d
-    atlas = c.get("/atlas").get_data(as_text=True)
-    assert "2D schematic" in atlas and "3D atlas" in atlas and "Plant site" in atlas
-    assert "reactor2d.js" in atlas and "atlas.js" in atlas
-    assert c.get("/static/atlas.js").status_code == 200
-    assert c.get("/static/vendor/three.min.js").status_code == 200
-    assert c.get("/static/vendor/OrbitControls.js").status_code == 200
+    assert "Reactor2D" in r2d and "THREE" not in r2d          # the 2D schematics remain dependency-free SVG
+    r3d = c.get("/static/reactor3d.js").get_data(as_text=True)
+    assert "Reactor3D" in r3d and "not to scale" in r3d
+    assert "3D conceptual model" in home.get_data(as_text=True)
+    assert "reactor2d.js" in c.get("/atlas").get_data(as_text=True)
 
 
 def test_isotope_data_routes():
@@ -128,7 +125,9 @@ def test_isotope_data_routes():
 def test_report_has_navbar_and_safety_section():
     import app as A
     html = A.app.test_client().get("/report").get_data(as_text=True)
-    for needle in ['class="rnav"', 'id="safety-link"', 'id="iaea"', "14 datasets", "at least two team members"]:
+    for needle in ['class="top"', 'id="safety-link"', 'id="iaea"', 'id="conclusion"',
+                   '/plot/isotope_persistence.png', '/plot/cooling.png', '/plot/link_evidence.png',
+                   'Persistence is not the same as dose, toxicity or risk']:
         assert needle in html, needle
 
 

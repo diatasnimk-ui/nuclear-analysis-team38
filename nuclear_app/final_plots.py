@@ -117,30 +117,31 @@ def plot_isomap_matrix(**_):
     pres = pres.drop(index=everywhere)
     pres = pres.loc[meta.loc[pres.index].sort_values("half_life_years", ascending=False).index]
     names_all = ", ".join(meta.loc[everywhere].sort_values("half_life_years", ascending=False).name)
-    fig, ax = plt.subplots(figsize=(9.2, 0.27 * len(pres) + 2.6))
-    ax.imshow(pres.values, cmap="Blues", vmin=0, vmax=1, aspect="auto")
-    ax.set_xticks(range(len(fams)), [textwrap.fill(FAMILY_NAME[f], 13) + f"\n({n_f[f]} units)" for f in fams], fontsize=7.8)
+    fig, ax = plt.subplots(figsize=(10.5, 0.34 * len(pres) + 3.0))
+    ax.imshow(pres.values, cmap="Blues", vmin=0, vmax=1, aspect="auto", interpolation="nearest")
+    ax.set_xticks(range(len(fams)), [textwrap.fill(FAMILY_NAME[f], 13) + f"\n({n_f[f]} units)" for f in fams], fontsize=8.4)
     ax.xaxis.tick_top()
-    ax.set_yticks(range(len(pres)), [f"{meta.loc[n, 'name']}   {fmt_years(meta.loc[n, 'half_life_years'])}" for n in pres.index], fontsize=8)
+    ax.set_yticks(range(len(pres)), [f"{meta.loc[n, 'name']}   {fmt_years(meta.loc[n, 'half_life_years'])}" for n in pres.index], fontsize=8.6)
     for tick, n in zip(ax.get_yticklabels(), pres.index):
         tick.set_color(CAT_COL[meta.loc[n, "cat"]])
     for i in range(pres.shape[0]):
         for j in range(pres.shape[1]):
             v = pres.values[i, j]
             lab = "" if v == 0 else ("<1%" if v < 0.005 else f"{v * 100:.0f}%")
-            ax.text(j, i, lab, ha="center", va="center", fontsize=7, color="white" if v > 0.6 else "black")
+            ax.text(j, i, lab, ha="center", va="center", fontsize=7.5, color="white" if v > 0.6 else "black")
     ax.set_xticks(np.arange(-0.5, len(fams)), minor=True)
     ax.set_yticks(np.arange(-0.5, len(pres)), minor=True)
     ax.grid(which="minor", color="white", lw=1.2)
     ax.grid(False, which="major")
     ax.tick_params(which="minor", length=0)
     ax.legend(handles=[Patch(color=c, label=k) for k, c in CAT_COL.items()], loc="upper center",
-              bbox_to_anchor=(0.5, -0.015), ncol=3, fontsize=8, frameon=False)
-    fig.text(0.02, 0.005, textwrap.fill(f"Not shown - present in every unit of every technology ({len(everywhere)}): {names_all}.", 125),
-             fontsize=7.3, color="#59665f", va="bottom")
+              bbox_to_anchor=(0.5, -0.08), ncol=3, fontsize=8.5, frameon=False)
+    fig.text(0.02, 0.018, textwrap.fill(
+        f"Not shown - present in every unit of every technology ({len(everywhere)}): {names_all}.", 105),
+        fontsize=8, color="#59665f", va="bottom")
     fig.suptitle("Where technologies differ: share of units whose isotope list includes each isotope (longest-lived at top)",
-                 fontsize=9.5, y=0.995)
-    fig.tight_layout(rect=(0, 0.07, 1, 0.98))
+                 fontsize=10.5, y=0.985)
+    fig.tight_layout(rect=(0, 0.14, 1, 0.94))
     return fig
 
 
@@ -180,6 +181,54 @@ def plot_lifetime_strip(**_):
                                                             ("fuel", colors["fuel"]))],
               ncol=5, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, 1.12), frameon=False)
     ax.set_title("Isotope lifetime decides what each isotope is a problem for", pad=26, fontsize=10)
+    return fig
+
+
+def plot_report_fleets(**_):
+    """Compare operating fleet capacity and implied load factor without mixing their units."""
+    core = db.read("country_core").set_index("country").loc[C.FOCUS]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
+    colors = [C.COLOURS[c] for c in C.FOCUS]
+    labels = [short(c) for c in C.FOCUS]
+    for ax, values, title, xlabel, fmt in (
+        (axes[0], core.capacity_gw, "Operating capacity", "GW", "{:.0f}"),
+        (axes[1], core.implied_load_factor * 100, "Implied load factor", "%", "{:.0f}%"),
+    ):
+        bars = ax.barh(labels, values, color=colors)
+        ax.invert_yaxis()
+        ax.set(title=title, xlabel=xlabel)
+        ax.grid(axis="x", alpha=.2)
+        ax.bar_label(bars, labels=[fmt.format(v) for v in values], padding=3, fontsize=8)
+    fig.suptitle("Fleet scale and implied output are different comparisons", fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def plot_isotope_persistence(**_):
+    """Illustrate normalized radioactive decay; this is persistence, not a dose or risk estimate."""
+    items = [
+        ("Xe-135", 9.14 / 8766, "#0072B2"),
+        ("I-131", 8.0252 / 365.25, "#009E73"),
+        ("Cs-137", 30.08, "#D55E00"),
+        ("Pu-239", 24110, "#6a5acd"),
+    ]
+    years = np.logspace(-4, 6, 500)
+    fig, ax = plt.subplots(figsize=(8.5, 4))
+    for name, half_life, color in items:
+        remaining = np.exp(-np.log(2) * years / half_life)
+        ax.plot(years, remaining * 100, color=color, lw=2, label=f"{name} ({fmt_years(half_life)})")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_ylim(.01, 120)
+    ax.set_xlim(years[0], years[-1])
+    ax.set(xlabel="Time since production (years, logarithmic scale)",
+           ylabel="Isotope remaining (%)",
+           title="Half-life sets how long radioactive material persists")
+    ax.grid(which="both", alpha=.2)
+    ax.legend(fontsize=8, ncol=2)
+    fig.text(.01, -.025, "Normalized single-isotope decay only; not radiation dose, toxicity, or reactor risk.",
+             fontsize=8, color="#59665f")
+    fig.tight_layout()
     return fig
 
 
@@ -242,6 +291,46 @@ def plot_link_scatter(country=None, **_):
         ax.set_xlabel(AXIS[t.factor], fontsize=8)
         ax.set_ylabel(AXIS[t.outcome], fontsize=8)
     fig.tight_layout()
+    return fig
+
+
+def plot_link_evidence(**_):
+    """Show the measured factor-outcome correlations, highlighting the built-in cumulative pair."""
+    tests = db.read("link_tests").copy()
+    if tests.empty:
+        return _msg("No factor-outcome pairs passed the measurability screen.")
+    factor_names = {"fleet_age": "Fleet age", "load_factor": "Load factor",
+                    "burnup": "Burn-up", "technology": "Non-LWR share"}
+    outcome_names = {"productivity": "Lifetime output/GW", "iso_long_share": "Long-lived isotope share",
+                     "cs137_per_gw": "Cs-137 activity/GW"}
+    tests["strength"] = tests.spearman_rho.abs()
+    tests = tests.sort_values("strength", ascending=False)
+    labels = [f"{factor_names.get(r.factor, r.factor)} vs {outcome_names.get(r.outcome, r.outcome)}"
+              + (" (mechanical)" if "mechanical" in r.status else "")
+              for r in tests.itertuples()]
+    values = tests.spearman_rho.to_numpy()
+    colors = ["#E69F00" if "mechanical" in s else ("#0a7a55" if v >= 0 else "#c2570c")
+              for v, s in zip(values, tests.status)]
+    fig, ax = plt.subplots(figsize=(7.8, 4.2))
+    y = np.arange(len(tests))
+    bars = ax.barh(y, values, color=colors, height=.62)
+    ax.set_yticks(y, labels, fontsize=8)
+    ax.invert_yaxis()
+    ax.axvline(0, color="#59665f", lw=1)
+    ax.set_xlim(-1.35, 1.35)
+    ax.set_xlabel("Spearman correlation (ρ; five countries)", fontsize=8.5)
+    ax.set_title("Measured factor–outcome associations", fontsize=10, pad=9)
+    ax.grid(axis="x", alpha=.2)
+    for bar, rho, p in zip(bars, values, tests.p_exact):
+        ymid = bar.get_y() + bar.get_height() / 2
+        inside = abs(rho) >= .5
+        x = rho - np.sign(rho) * .035 if inside else rho + (.035 if rho >= 0 else -.035)
+        ax.text(x, ymid, f"ρ {rho:+.2f} · p {p:.3f}", va="center",
+                ha=("right" if inside or rho < 0 else "left"), fontsize=7.5,
+                color="white" if inside else "#18212b", fontweight="bold" if inside else "normal")
+    ax.text(.01, -.2, "Gold = built-in cumulative association; it is not independent evidence. No causal inference.",
+            transform=ax.transAxes, fontsize=7.5, color="#59665f", va="top")
+    fig.tight_layout(rect=(0, .08, 1, 1))
     return fig
 
 
@@ -338,4 +427,6 @@ def plot_decay_modes(**_):
 
 PLOTS = dict(techmix=plot_techmix, isomap_bands=plot_isomap_bands, isomap_matrix=plot_isomap_matrix,
              lifetime_strip=plot_lifetime_strip, link_matrix=plot_link_matrix, link_scatter=plot_link_scatter,
-             link_unit=plot_link_unit, gaps=plot_gaps, decay_modes=plot_decay_modes)
+             link_unit=plot_link_unit, gaps=plot_gaps, decay_modes=plot_decay_modes,
+             report_fleets=plot_report_fleets, isotope_persistence=plot_isotope_persistence,
+             link_evidence=plot_link_evidence)

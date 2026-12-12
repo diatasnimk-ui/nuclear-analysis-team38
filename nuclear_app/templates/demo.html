@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-minute demo - Nuclear Insight</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='explorer.css') }}">
+<style>
+body{overflow-x:hidden}
+.dm{max-width:1240px;margin:0 auto;padding:18px 20px 40px}
+.dm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;position:sticky;top:calc(var(--head) + 8px);z-index:20}
+.dm-bar .t{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;min-width:90px}
+.prog{flex:1;min-width:160px;height:8px;background:var(--line2);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--c);transition:width .25s linear}
+.dots{display:flex;gap:6px;flex-wrap:wrap}.dots button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink2)}
+.dots button[aria-current=true]{background:var(--c-ink);border-color:var(--c-ink);color:#fff}
+.slide{display:none;margin-top:16px}.slide.on{display:block}
+.slide h2{font-size:30px;margin:6px 0 4px}.slide .sub{color:var(--mut);margin:0 0 14px;max-width:800px;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.cv{position:relative;height:430px}.cv.s{height:360px}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13px;cursor:pointer;margin:0 6px 6px 0}
+.pill[aria-pressed=true]{background:var(--c-ink);border-color:var(--c-ink);color:#fff}
+.big{font-size:17px;line-height:1.5}.cause{border-left:6px solid var(--k,var(--c));background:#fff;border-radius:0 10px 10px 0;padding:12px 16px;margin:10px 0}.cause b{display:block;font-size:16px;margin-bottom:2px}
+.top3{display:grid;gap:8px;margin-top:10px}.top3 div{display:flex;align-items:center;gap:10px;background:var(--line2);border-radius:10px;padding:8px 12px}.top3 .rk{width:26px;height:26px;border-radius:50%;background:var(--c-ink);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.top3 small{display:block;color:var(--mut);font-size:12.5px}
+.sl{display:flex;align-items:center;gap:12px;margin:0 0 10px}.sl input{flex:1}.sl b{min-width:120px;text-align:right;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.ic{background:#fff;border:1px solid var(--line);border-top:6px solid var(--k);border-radius:10px;padding:12px 14px;font-size:14px}
+.ic h3{font-size:19px;display:flex;justify-content:space-between;align-items:baseline}.ic h3 span{font-size:12.5px;color:var(--mut);font-weight:600}
+.ic dl{margin:8px 0 0;display:grid;grid-template-columns:62px 1fr;gap:4px 8px}.ic dt{font-weight:700;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}.ic dd{margin:0}
+.take{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.take .card{border-top:6px solid var(--k)}.take h3{font-size:20px;margin-bottom:6px}
+.cyc svg{width:100%;height:auto;display:block}.note{font-size:12.5px;color:var(--mut)}
+@media (max-width:900px){.two{grid-template-columns:1fr}.cv{height:340px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Nuclear Insight home"><span class="mark" aria-hidden="true"></span><b>Nuclear Insight</b></a>
+  <nav class="menus"><a class="btn" href="/">Explorer</a><a class="btn" href="/report">Report</a><a class="btn solid" href="/demo">2-min demo</a></nav>
+</header>
+<main class="dm">
+  <div class="dm-bar" role="group" aria-label="Demo controls">
+    <button class="btn solid" id="play">&#9654; Start 2-minute demo</button><button class="btn" id="prev" aria-label="Previous">&larr;</button><button class="btn" id="next" aria-label="Next">&rarr;</button>
+    <span class="t" id="clock">0:00 / 2:00</span><div class="prog"><i id="bar"></i></div><div class="dots" id="dots"></div>
+  </div>
+
+  <section class="slide" data-t="What makes an isotope unstable?" data-sec="20">
+    <h2>1. Why isotopes become unstable</h2>
+    <p class="sub">Every dot is a known nuclide. Stable ones sit in a narrow band; everything off it decays until it gets back. Pick a cause.</p>
+    <div class="two"><div class="card"><div class="cv"><canvas id="c1" role="img" aria-label="Chart of nuclides: protons against neutrons, coloured by half-life"></canvas></div><p class="note" id="n1"></p></div>
+    <div><div id="causePick"></div><div id="cause"></div></div></div>
+  </section>
+
+  <section class="slide" data-t="How long do they last?" data-sec="20">
+    <h2>2. Half-life: how long each one lasts</h2>
+    <p class="sub">The same fuel makes isotopes lasting seconds to millions of years. Click a bar to see what it is and why it matters.</p>
+    <div class="two"><div class="card"><div class="cv"><canvas id="c2" role="img" aria-label="Bar chart of half-lives of tracked isotopes on a log scale"></canvas></div></div><div class="card" id="info2"></div></div>
+  </section>
+
+  <section class="slide" data-t="Which are the most problematic?" data-sec="25">
+    <h2>3. Which isotopes are the most problematic?</h2>
+    <p class="sub">Activity left in one tonne of used fuel, from the project's inventory model. What dominates changes with time, so the worst isotope depends on the question.</p>
+    <div class="two"><div class="card"><div class="sl"><label for="tt">Time after discharge</label><input id="tt" type="range" min="0" max="100" value="0"><b id="ttl"></b></div><div class="cv s"><canvas id="c3" role="img" aria-label="Bar chart of activity per tonne of used fuel by isotope at the chosen time"></canvas></div><p class="note">Country: <select id="cty3"></select> · log scale · fission products modelled from IAEA yields and half-lives.</p></div>
+    <div class="card"><h3>Dominant right now</h3><div class="top3" id="top3"></div><p class="note" id="why3" style="margin-top:12px"></p></div></div>
+  </section>
+
+  <section class="slide" data-t="Why do we have them and use them?" data-sec="20">
+    <h2>4. Why they exist, and why some are used</h2>
+    <p class="sub">The problem isotopes are by-products of making electricity, and several are valuable. Background knowledge, not derived from the project data.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="slide" data-t="How half-life links to safety" data-sec="25">
+    <h2>5. How half-life links to safety</h2>
+    <p class="sub">Half-life sets <i>when</i> an isotope matters: control while running, heat right after shutdown, release in the first weeks, waste for millennia.</p>
+    <div class="two" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="card"><h3>Decay heat after shutdown</h3><div class="cv s"><canvas id="c5a" role="img" aria-label="Decay heat as a percentage of full power after shutdown, log scale"></canvas></div><p class="note">About 6-7% of full power at once, under 1% within a day: cooling must continue. Way-Wigner approximation, 1 year of operation.</p></div>
+    <div class="card"><h3>Xenon-135 after a 50% power cut</h3><div class="cv s"><canvas id="c5b" role="img" aria-label="Xenon-135 relative to full power over 72 hours"></canvas></div><p class="note" id="n5b"></p></div></div>
+    <div class="card cyc" id="cyc" style="margin-top:14px" data-label="Safety loop"></div>
+  </section>
+
+  <section class="slide" data-t="Takeaway" data-sec="10">
+    <h2>6. The takeaway</h2>
+    <div class="take">
+      <div class="card" style="--k:#0072B2"><h3>Unstable = off balance</h3><p class="big">Too many neutrons after fission, too many nucleons in heavy atoms, or neutrons absorbed by stable atoms. Decay is the nucleus returning to balance.</p></div>
+      <div class="card" style="--k:#D55E00"><h3>Half-life sets the danger window</h3><p class="big">Xe-135 and I-131 matter in hours and weeks. Cs-137 and Sr-90 for about 300 years. Pu-239, Tc-99 and I-129 for thousands to millions.</p></div>
+      <div class="card" style="--k:#009E73"><h3>Safety is about managing time</h3><p class="big">Cooling, containment and waste isolation each answer a different half-life. Lifetime alone is not a safety score; limits and design matter.</p></div>
+    </div>
+    <p style="margin-top:18px"><a class="btn solid" href="/">Open the country explorer</a> <a class="btn" href="/report">Read the full report</a> <button class="btn" id="again">Replay</button></p>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='isotope_info.js') }}"></script>
+<script src="{{ url_for('static', filename='demo.js') }}"></script>
+</body>
+</html>

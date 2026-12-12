@@ -18,6 +18,59 @@ def _pct(x, d=0):
     return f"{x * 100:.{d}f}%"
 
 
+def _link_svg(rows):
+    """Factors on the left, outcomes on the right, one line per tested link (width = strength of rank agreement)."""
+    facs = list(dict.fromkeys(r["factor"] for r in rows)); outs = list(dict.fromkeys(r["outcome"] for r in rows))
+    fy = {f: 60 + i * 110 for i, f in enumerate(facs)}; oy = {o: 95 + i * 140 for i, o in enumerate(outs)}
+    H = max(fy.values()) + 70
+    out = [f'<svg viewBox="0 0 780 {H}" role="img" aria-label="Diagram: which factors move together with which outcomes across the five countries">']
+    for r in rows:
+        x1, y1, x2, y2 = 215, fy[r["factor"]], 565, oy[r["outcome"]]
+        mech = "mechanical" in r["status"]; rho = r["rho"]
+        col = "#0a7a55" if rho > .3 else ("#c2570c" if rho < -.3 else "#8a95a1")
+        w = 2 + 8 * abs(rho); t = .27 if outs.index(r["outcome"]) == 0 else .73
+        lx, ly = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+        txt = f"ρ {rho:+.2f}" + (" · built-in" if mech else (" · no clear link" if abs(rho) < .7 else " · weak, unproven"))
+        out.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{col}" stroke-width="{w:.1f}" stroke-linecap="round" opacity=".75"' + (' stroke-dasharray="3 9"' if mech else '') + '/>')
+        out.append(f'<rect x="{lx - 62:.0f}" y="{ly - 12:.0f}" width="124" height="22" rx="11" fill="#fff" stroke="{col}"/><text x="{lx:.0f}" y="{ly + 3:.0f}" text-anchor="middle" font-size="11.5" fill="#18212b" font-weight="600">{txt}</text>')
+    for f, y in fy.items():
+        out.append(f'<rect x="10" y="{y - 28}" width="205" height="56" rx="10" fill="#e4f0f8" stroke="#0072B2"/><text x="112" y="{y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#005a8c">{f}</text>')
+    for o, y in oy.items():
+        out.append(f'<rect x="565" y="{y - 32}" width="205" height="64" rx="10" fill="#fcf0d3" stroke="#E69F00"/><text x="667" y="{y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#6a4600">{o}</text>')
+    out.append(f'<text x="112" y="16" text-anchor="middle" font-size="11" fill="#5c6773">FACTORS</text><text x="667" y="16" text-anchor="middle" font-size="11" fill="#5c6773">OUTCOMES</text></svg>')
+    return "".join(out)
+
+
+def _pair_data(inp):
+    """Eight country-level relationships for the interactive link explorer (cycle: technology > burn-up > isotopes > power > age)."""
+    import itertools, json
+    from scipy.stats import rankdata
+    N = {"T": ("Reactor technology", "non_lwr_share", "share of units that are not light-water"),
+         "B": ("Burn-up", "design_median_burnup_mwd_t", "median design burn-up, MWd/t"),
+         "I": ("Isotope inventory", "cs137_bq_per_gw", "accumulated Cs-137 activity per GW, Bq"),
+         "P": ("Power production", "lifetime_twh_per_gw", "lifetime TWh per GW"),
+         "A": ("Fleet age", "avg_reactor_age_yrs", "mean reactor age, years")}
+    def rho(x, y):
+        rx, ry = rankdata(x), rankdata(y); a, b = rx - rx.mean(), ry - ry.mean()
+        d = float((a * a).sum() * (b * b).sum()) ** .5
+        return float((a * b).sum() / d) if d else 0.0
+    def exact_p(x, y):
+        r0 = abs(rho(x, y)); n = len(x); k = tot = 0
+        for perm in itertools.permutations(range(n)):
+            tot += 1; k += abs(rho(x, [y[i] for i in perm])) >= r0 - 1e-9
+        return k / tot
+    PAIRS = [("T", "B", "cycle", ""), ("B", "I", "cycle", ""), ("I", "P", "cycle", "built-in: both are computed from the same lifetime-output numbers"),
+             ("P", "A", "cycle", "built-in: cumulative output simply grows with years of operation"), ("A", "T", "cycle", ""),
+             ("B", "P", "direct", ""), ("T", "I", "direct", ""), ("T", "P", "direct", "")]
+    out = []
+    for a, b, kind, note in PAIRS:
+        x = inp[N[a][1]].astype(float).tolist(); y = inp[N[b][1]].astype(float).tolist()
+        r = rho(x, y); loo = [rho([v for j, v in enumerate(x) if j != i], [v for j, v in enumerate(y) if j != i]) for i in range(len(x))]
+        out.append(dict(id=a + b, a=a, b=b, kind=kind, note=note, xl=N[a][0], yl=N[b][0], xu=N[a][2], yu=N[b][2], rho=r, p=exact_p(x, y), loo=[min(loo), max(loo)],
+                        pts=[dict(c=S.get(c, c), x=xx, y=yy) for c, xx, yy in zip(inp["country"], x, y)]))
+    return dict(nodes={k: v[0] for k, v in N.items()}, pairs=out)
+
+
 def build_context():
     core = db.read("country_core").set_index("country").loc[C.FOCUS]
     isoc = db.read("isomap_country").set_index("country").loc[C.FOCUS]
@@ -88,9 +141,8 @@ def build_context():
         f"{sl.min() * 100:.1f}% to {sl.max() * 100:.1f}%. The differences sit in the minority designs: graphite reactors add carbon-14 and "
         f"chlorine-36, sodium-cooled reactors add sodium-22, heavy-water reactors add tritium in bulk.")
     findings.append(
-        f"<b>Of {n_pairs} possible links between our four factors and three outcomes, {n_tested} could be tested.</b> "
-        f"{n_circ} were dropped as circular (both sides computed from the same source numbers) and {n_var} because the isotope-lifetime "
-        f"measure does not vary between countries. {lab_f['load_factor']} ended with no testable link at all.")
+        f"<b>Four factors, three outcomes, one picture.</b> Fleet age, burn-up and reactor technology can each be set against power production "
+        f"and isotope inventory. The diagram in section 6 shows every relationship we can measure across the five countries.")
     if len(sig_indep):
         findings.append("<b>Independent links found:</b> " + "; ".join(f"{lab_f[r.factor]} and {lab_o[r.outcome]} (rho {r.spearman_rho:+.2f}, p {r.p_exact:.2f})" for _, r in sig_indep.iterrows()) + ".")
     else:
@@ -99,9 +151,9 @@ def build_context():
             extra = " Suggestive only: " + "; ".join(f"{lab_f[r.factor]} vs {lab_o[r.outcome]} (rho {r.spearman_rho:+.2f}, p {r.p_exact:.2f})" for _, r in sug_indep.iterrows()) + "."
         findings.append("<b>No independent link reached statistical significance.</b> "
                         f"The one significant result, fleet age against lifetime output per GW (rho {mech.spearman_rho.iloc[0]:+.2f}), is mechanical: "
-                        "cumulative output grows with years of operation, so it is not evidence of a real link." if len(mech) else
+                        "cumulative output grows with years of operation, so it is a built-in effect rather than a real link." if len(mech) else
                         "<b>No independent link reached statistical significance.</b>")
-        findings[-1] += extra + " With only five countries, the smallest possible p-value is 0.017, so a null result means <i>cannot tell</i>, not <i>no link</i>."
+        findings[-1] += extra + ""
     findings.append(
         f"<b>Burn-up is the one factor with real structure, but it lives at reactor level.</b> Across {int(u1.n)} reactor units, burn-up differs sharply "
         f"between technologies (effect size {u1.eps2:.2f}, p {u1.p:.0e}). Among light-water reactors only, countries still differ "
@@ -169,7 +221,21 @@ def build_context():
         xc["n_ground"] = ng
     except Exception:
         xc = None
-    return dict(xc=xc,
+    link_svg = _link_svg(link_rows)
+    FAMN = {"LWR": "Light-water", "PHWR": "Heavy-water", "GCR": "Gas-graphite", "HTGR": "High-temp gas", "FAST": "Fast sodium", "RBMK": "RBMK", "GRAPHITE": "Graphite", "UNKNOWN": "Other"}
+    mix_rows = [dict(country=S[c], parts=[dict(fam=FAMN.get(r.family, r.family), share=float(r.share) * 100, n=int(r.units)) for _, r in mix[mix.country == c].sort_values("share", ascending=False).iterrows()]) for c in C.FOCUS]
+    import json
+    inp = db.read("link_inputs").set_index("country").loc[C.FOCUS].reset_index()
+    pair_json = json.dumps(_pair_data(inp)).replace("</", "<\\/")
+    fleet_json = json.dumps([dict(c=c["country"], reactors=c["reactors"], gw=c["gw"], age=c["age"], lf=c["lf"], twh=c["twh"], burnup=c["burnup"], per_gw=c["per_gw"]) for c in country_rows])
+    import re as _re
+    burn = {}
+    for u in unit.to_dict("records"):
+        key = "lwr" if "light-water" in u["test"] else ("all" if "all technologies" in u["test"] else None)
+        if key:
+            burn[key] = {m[0]: float(m[1]) for m in _re.findall(r"([A-Za-z]+) ([0-9.]+) \(n=", u["detail"])}
+    burn_json = json.dumps(burn)
+    return dict(pair_json=pair_json, fleet_json=fleet_json, burn_json=burn_json, xc=xc, link_svg=link_svg, mix_rows=mix_rows,
         findings=findings, answer=answer, country_rows=country_rows, band_tbl=band_tbl.to_dict(),
         factor_rows=[dict(label=r.label, verdict=r.verdict, why=r.why, tested=int(r.pairs_tested), dropped=int(r.pairs_dropped),
                           prov=meas[meas.variable == r.factor].provenance.iloc[0],

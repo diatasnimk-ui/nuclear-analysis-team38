@@ -31,8 +31,8 @@ const FAM_ORDER = ['LWR', 'PHWR', 'GCR', 'HTGR', 'FAST', 'RBMK', 'GRAPHITE', 'UN
 const CATS = [['all', 'All'], ['Fission product', 'Fission products'], ['Actinide', 'Actinides'], ['Activation', 'Activation products']];
 
 /* ------------------------------------------------------------------ state */
-const st = {code: null, family: null, cat: 'all', tYears: 0, metric: 'capacity_gw', cmp: null, cmpLwr: false, design: null, invIso: 'Cs-137', invView: 'fleet_accumulated', all: false};
-let S, M, REV, ATL = {}, atlasFrameReady = false;
+const st = {code: null, family: null, cat: 'all', tYears: 0, metric: 'capacity_gw', cmp: null, cmpLwr: false, design: null, modelView: '2d', invIso: 'Cs-137', invView: 'fleet_accumulated', all: false};
+let S, M, REV, ATL = {};
 const charts = {};
 const X = window.NI = {};                        // shared with isodata.js
 
@@ -161,22 +161,24 @@ function renderHero() {
     <dl class="kpis">${kpi.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`;
 }
 
-/* ------------------------------------------------------------------ designs (2D) */
+/* ------------------------------------------------------------------ reactor design views */
 const {DES, CO} = Reactor2D;
 const ORDER = ['pwr', 'bwr', 'phwr', 'sghwr', 'magnox', 'agr', 'htgr', 'fbr', 'rbmk'];
 const designsFor = code => ORDER.filter(i => CO[code][i]);
 async function atlasData(code) { return ATL[code] || (ATL[code] = await get('/api/atlas?country=' + code)); }
 async function renderDesigns() {
+  if (st.model3dDispose) { st.model3dDispose(); st.model3dDispose = null; }
   const code = st.code, c = cinfo(), list = st.all ? ORDER : designsFor(code);
   if (!list.includes(st.design)) st.design = list[0];
   const d = DES[st.design], host = $('#designBody');
   host.innerHTML = `<div class="design-bar"><div class="chips" id="dTabs">${list.map(i => `<button class="chip" data-k="${i}" aria-pressed="${i === st.design}">${esc(DES[i].n.split(' (')[0])}</button>`).join('')}</div>
     <label class="check"><input type="checkbox" id="allDes" ${st.all ? 'checked' : ''}> Browse all nine designs</label></div>
-    <div class="design-grid"><div class="card diagram"><div id="dia"></div><p class="legend-line"><i class="k hot"></i>hot coolant <i class="k cold"></i>cooled coolant <i class="k steam"></i>steam to the turbine</p></div>
+    <div class="design-grid"><div class="card diagram"><div id="model3d"><div id="model3dhost"></div>
+    <div class="model3d-legend"><span><i style="background:#e8923a"></i>fuel core</span><span><i style="background:#b8c5ce"></i>vessel / equipment</span><span><i style="background:#d4573b"></i>hot loop</span><span><i style="background:#3f83c4"></i>cool loop</span></div></div></div>
     <div class="card design-info"><h3>${esc(d.n)}</h3>${CO[code][st.design] ? `<p class="where" style="--c:${c.col}"><b>${esc(c.name)}:</b> ${esc(CO[code][st.design])}</p>` : `<p class="where none">No ${esc(c.name)} reactor of this design.</p>`}
     <p>${esc(d.d)}</p><dl class="spec"><div><dt>Fuel</dt><dd>${esc(d.fuel)}</dd></div><div><dt>Moderator</dt><dd>${esc(d.mod)}</dd></div><div><dt>Coolant</dt><dd>${esc(d.cool)}</dd></div></dl>
     <div id="dIso" class="diso">Loading isotopes...</div></div></div><div id="roster"></div>`;
-  Reactor2D.render($('#dia'), st.design, {label: d.n + ' diagram'});
+  st.model3dDispose = Reactor3D.render($('#model3dhost'), st.design);
   $$('#dTabs .chip').forEach(b => b.onclick = () => { st.design = b.dataset.k; renderDesigns(); });
   $('#allDes').onchange = e => { st.all = e.target.checked; renderDesigns(); };
   const j = await atlasData(st.all ? 'ALL' : code); 
@@ -301,25 +303,6 @@ function drawCool(c) {
 }
 function renderDesignsIso() { if ($('#dIso')) renderDesigns(); }
 
-function syncAtlasCountry() {
-  const frame = $('#design3d');
-  if (atlasFrameReady && frame.contentWindow) frame.contentWindow.postMessage({country: st.code}, location.origin);
-}
-function setDesignMode(mode) {
-  const is3d = mode === '3d', frame = $('#design3d');
-  $('#design2d').hidden = is3d;
-  frame.hidden = !is3d;
-  $$('#designModes button').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
-  if (!is3d) return;
-  if (!atlasFrameReady && !frame.dataset.loaded) {
-    frame.dataset.loaded = 'true';
-    frame.onload = () => { atlasFrameReady = true; syncAtlasCountry(); };
-    frame.src = `/atlas?embed=1&country=${encodeURIComponent(st.code)}&mode=3d`;
-  } else {
-    syncAtlasCountry();
-  }
-}
-
 /* ------------------------------------------------------------------ comparison charts */
 const METRICS = {
   capacity_gw: ['Net capacity (GW)', v => v], reactors_operating: ['Operating reactors', v => v], avg_reactor_age_yrs: ['Mean reactor age (years)', v => v],
@@ -398,7 +381,7 @@ async function selectCountry(code, push = true) {
   const first = !st.code; st.code = code; st.family = null; st.all = false; if (st.cmp === code) st.cmp = null;
   theme(); if (push) history.replaceState(null, '', '#' + code + (location.hash.includes('/') ? '' : ''));
   renderHero(); if (first) { buildSafety(); buildCompare(); } else fillFam();
-  redrawSafety(); redrawCompare(); renderDesigns(); syncAtlasCountry(); X.onCountry && X.onCountry();
+  redrawSafety(); redrawCompare(); renderDesigns(); X.onCountry && X.onCountry();
 }
 Object.assign(X, {selectCountry});
 function openIsoFromText(txt) { const n = normName(txt); if (!n) return false; const hit = allIsoNames().find(x => normName(x) === n); if (hit) { openIsotope(hit); return true; } return false; }
@@ -409,11 +392,8 @@ function wireMenus() {
   addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeDrawer(); } });
   $('#drawerClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
 }
-function wireDesignModes() {
-  $$('#designModes button').forEach(button => button.onclick = () => setDesignMode(button.dataset.mode));
-}
 async function init() {
-  chartDefaults(); wireMenus(); wireDesignModes();
+  chartDefaults(); wireMenus();
   $('#countryNav').innerHTML = COUNTRIES.map(c => `<a href="#${c.code}" data-code="${c.code}" style="--c:${c.col};--ci:${c.ink}"><i></i>${c.name}</a>`).join('');
   $$('#countryNav a').forEach(a => a.onclick = e => { e.preventDefault(); selectCountry(a.dataset.code); });
   $('#bar').onsubmit = e => { e.preventDefault(); const v = $('#isoInput').value; if (openIsoFromText(v)) $('#isoInput').value = ''; else if (X.pickNuclide && v.trim()) X.pickNuclide(v.trim(), true); };

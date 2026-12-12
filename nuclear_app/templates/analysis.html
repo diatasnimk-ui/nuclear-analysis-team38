@@ -82,8 +82,8 @@
 </section>
 
 <section id="atlas">
-  <p class="note">Explore 2D schematics and the interactive 3D atlas for the selected country. Switch between <b>Cutaway</b> and <b>Plant site</b> in 3D; drag to rotate. <a href="/atlas?mode=3d" target="_blank" rel="noopener">Open full screen</a>.</p>
-  <iframe class="frame" id="atlasFrame" title="2D schematics and 3D Reactor Atlas"></iframe>
+  <p class="note">Reactor designs (2D) for the selected country, with the isotopes the project's map expects in each design. <a href="/atlas" target="_blank">Open full screen</a>. Drag to rotate; use <b>Plant site</b> for the isometric view and the slider for decay after shutdown.</p>
+  <iframe class="frame" id="atlasFrame" title="2D Reactor Designs"></iframe>
 </section>
 
 <section id="overview">
@@ -174,7 +174,7 @@
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const TABS = [["final","Final analysis"],["atlas","2D / 3D reactors"],["overview","Overview"],["harm","1 - Harmonization"],["fleet","Country comparison"],["design","Reactor design"],["isomap","3 - Isotope map"],["links","4 - Linking factors"],["iso","Isotope models"],["lookup","IAEA lookup"],["data","Database"]];
+const TABS = [["final","Final analysis"],["atlas","2D reactors"],["overview","Overview"],["harm","1 - Harmonization"],["fleet","Country comparison"],["design","Reactor design"],["isomap","3 - Isotope map"],["links","4 - Linking factors"],["iso","Isotope models"],["lookup","IAEA lookup"],["data","Database"]];
 let S = null, M = null;
 
 const fmt = v => v === null || v === undefined ? "" : typeof v === "number"
@@ -275,7 +275,7 @@ async function loadLinking() {
 function frames(id) {
   if (id === "final") { const f = $("#reportFrame"); if (!f.src) f.src = "/report?embed=1"; }
   if (id === "atlas") { const f = $("#atlasFrame"), c = CODE[country()] || "US";
-    if (!f.src) f.src = "/atlas?embed=1&country=" + c + "&mode=3d"; else f.contentWindow.postMessage({country: c}, location.origin); }
+    if (!f.src) f.src = "/atlas?embed=1&country=" + c; else f.contentWindow.postMessage({country: c}, "*"); }
 }
 async function lookup() {
   const r = await (await fetch(`/api/iaea/${encodeURIComponent($("#nuc").value)}?field=${$("#nfield").value}`)).json();

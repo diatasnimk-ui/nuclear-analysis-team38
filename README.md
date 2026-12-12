@@ -78,3 +78,16 @@ flowchart LR
 | Fuel enrichment | not published for France, USA, Russia, so it cannot be compared |
 | Reactor-specific isotope values | used where found; otherwise flagged trend-based estimates, never presented as measurements |
 | Isotope amounts | from the inventory model, a screening model with no decay chains |
+
+## AI Usage Statement
+## No AI was used for the analysis or for the making of the Flask app.
+
+## AI assistance was limited to the following:
+
+Error debugging: Gemini (via Google Colab) was used to help debug errors.
+
+Frontend: The frontend is a mixture of customized templates sourced from CodePen.
+
+Models/visualizations: The models were built from publicly available online information and visualized using CSS, with some help from VS Code extensions.
+
+Formatting: Prettier was used to format the frontend.

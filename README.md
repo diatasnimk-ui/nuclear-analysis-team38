@@ -1,19 +1,80 @@
- # QUESTION: How does isotope lifetime affect nuclear safety and power production?
+# How does isotope lifetime affect nuclear safety and power production?
 
+Five-country study (China, France, South Korea, Russia, USA) built from 14 IAEA PRIS exports and the IAEA Live Chart of Nuclides. Findings are published as a Flask dashboard, a guided demo and a written report.
 
-# DECISION LOG:
-1. We decided to do the analysis country by country first so that we can have a break data down per country to find each timeline's start, then pick one common timeline for all comparisons.
-   We did this as it would avoid measuring who started earliest instead of real differences. For this we used all of our 14 files that we merged into a fleet.csv and a phase_1_baseline.csv that only had the data needed for that analysis to be done. This was created using an algorithm that searched through all the raw data and then reconstructed it. Each team member was tasked with running it separately and we then merged all of our results so that we can make sure it truly runs smoothly.
-2. To keep the development organized we decided on using project phases and we do the whole development phase by phase.
-   The phases are as follows:
-   Phase 1: Country baselines and timelines. Each country's fleet baseline, first-construction and first-grid dates, and world fleet time series. Run by the lead, narratives written by teammates, results merged. Gate: two-member peer test.
-   Phase 2: Harmonisation and common timeline. Combine all 14 files and keep only fields filled in for all five countries. Write the gap documentation and the clean table plus supporting tables. Choose the one common timeline. Create the SQLite file. Gate: every later comparison passes the all-five test.
-   Phase 3: Isotope mapping per country. Run the step-by-step isotope verifier for each country and have two members verify each one. Store the results in SQLite with an assumed flag. Gate: the two members' outputs agree, or the disagreements are logged.
-   Phase 4: Linking factors. Run the measurability test on fleet age, load factor, burn up and technology. Drop any that fail or are circular. A Python algorithm tests the links that remain. Gate: peer-tested code and documented exclusions.
-   Phase 5: Full analysis and presentation. The Flask app reads SQLite and draws matplotlib charts on an HTML page, with the full final analysis covering the country comparison, the linking-factor results, the gaps, and limitations. Gate: a non-technical reader can follow it without running code.
-4. For every program we create at least 2 members test it so that logic can be tested and we can see if it provides accurate results every time, also the peer testing helps with fixing bugs in the code that we could otherwise not spot individually. 
-5. Harmonizing the data by combining all 14 files and keeping only fields filled in for all five countries. In order to produce one clean table plus supporting tables.
-   Anything compared later must pass this all-five-countries test first. So that we can have a documentation of the gaps if any are found or occur. 
-6. Store in SQLite and present via Flask. As we will save cleaned pandas output to a single SQLite file. A Flask app reads it, draws charts with matplotlib, and shows them on an HTML page so non-technical readers can explore without running code.
-7.  Comparing the isotopes country by country so that we can have them mapped and then afterwards we will decide the linking factors through a python algorithm that will run the analysis.
-   Through this we are trying to prevent picking factors we can't measure for all five countries. Candidate factors: fleet age, load factor, burn up, reactor technology.
+## Answer in brief
+
+| Question | Finding |
+|---|---|
+| Does half-life affect safety? | Yes, **indirectly**: it sets when each isotope matters (hours: xenon-135, weeks: iodine-131, centuries: Cs-137 and Sr-90, millennia: Pu-239, Tc-99, I-129) |
+| Does it affect power production? | Through poisons and fuel burn-up, not through a direct country-level link |
+| Do the five countries show a link in the data? | No independent link is significant at n = 5 (smallest possible p = 0.017) |
+| What is significant? | Fleet age vs lifetime output, but that is built in: output simply accumulates with years |
+| What differs clearly? | Burn-up differs by technology and by country, even among light-water reactors |
+
+## Project at a glance
+
+```mermaid
+flowchart LR
+  subgraph P1[Phase 1: baselines]
+    A[14 PRIS exports] --> B[fleet.csv and<br/>phase_1_baseline.csv]
+  end
+  subgraph P2[Phase 2: harmonise]
+    B --> C[keep fields filled<br/>for all 5 countries]
+    C --> D[(SQLite)]
+  end
+  subgraph P3[Phase 3: isotopes]
+    D --> E[isotope map per unit<br/>assumed flag]
+    F[IAEA half-lives<br/>and fission yields] --> E
+  end
+  subgraph P4[Phase 4: links]
+    E --> G{measurable?<br/>coverage, variation,<br/>not circular}
+    G -->|fail| X[documented exclusion]
+    G -->|pass| H[exact Spearman tests]
+  end
+  subgraph P5[Phase 5: presentation]
+    H --> I[Flask + matplotlib + Chart.js]
+    D --> I
+    I --> J[explorer]
+    I --> K[2-minute demo]
+    I --> L[report]
+  end
+```
+## Decision log
+
+| # | Decision | Why | How it was done |
+|---|---|---|---|
+| 1 | Analyse **country by country first**, then pick one common timeline | avoids measuring who started earliest instead of real differences | all 14 files merged into `fleet.csv` and `phase_1_baseline.csv`; each member ran the script separately, results merged to confirm it runs cleanly |
+| 2 | Work **phase by phase** | keeps development organised, each phase has a gate | see phase table below |
+| 3 | Every program is **tested by at least two members** | checks logic, accuracy and catches bugs one person misses | peer test before a phase closes |
+| 4 | **Harmonise**: keep only fields filled for all five countries | anything compared later must pass the all-five test; gaps are documented | one clean table plus supporting tables |
+| 5 | Store in **SQLite**, present via **Flask** | non-technical readers can explore without running code | pandas output to one SQLite file; Flask draws charts |
+| 6 | Map isotopes per country **before** choosing linking factors | avoids picking factors that cannot be measured for all five | Python algorithm then runs the analysis |
+
+## Phases
+
+| Phase | Scope | Gate | Status |
+|---|---|---|---|
+| 1. Baselines and timelines | fleet baseline, first construction and grid dates, world time series; lead runs, teammates write narratives | two-member peer test | done |
+| 2. Harmonisation | combine 14 files, keep fields filled for all five, write gap documentation, choose common timeline, create SQLite | every later comparison passes the all-five test | done: 19 of 29 design characteristics kept |
+| 3. Isotope mapping | step-by-step verifier per country, two members verify each, store with `assumed` flag | two outputs agree, or disagreements are logged | done: reviewed per-reactor exports used for the dashboard |
+| 4. Linking factors | measurability test on age, load factor, burn-up, technology; drop failures and circular links; test the rest | peer-tested code and documented exclusions | code done, **teammate sign-off pending** |
+| 5. Analysis and presentation | Flask reads SQLite, matplotlib and Chart.js draw, full report | a non-technical reader can follow it without running code | done: explorer, demo and report |
+
+## What the project produced
+
+| Output | Where | What it shows |
+|---|---|---|
+| Country explorer | `/` | 3D reactor models, isotopes by half-life band, 8 interactive graphs per country |
+| 2-minute demo | `/demo` | why isotopes are unstable, which are most problematic, why they are used, the safety link |
+| Final report | `/report` | fleets, lifetimes, links explorer (dropdown graph beside cycle diagram), safety evidence |
+| Standalone report | `/report/download` | one HTML file, no code or server needed |
+
+## Data and gaps
+
+| Item | Handling |
+|---|---|
+| 14 PRIS exports | 3 used for the country table, 6 as context, 1 duplicate dropped, 4 excluded (non-electric files cover only 2 countries, capacity revisions are empty) |
+| Fuel enrichment | not published for France, USA, Russia, so it cannot be compared |
+| Reactor-specific isotope values | used where found; otherwise flagged trend-based estimates, never presented as measurements |
+| Isotope amounts | from the inventory model, a screening model with no decay chains |
